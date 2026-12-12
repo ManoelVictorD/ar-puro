@@ -21,6 +21,9 @@ struct AlertConfig {
   float sustainMinutes = 15.0f;
   float clearMinutes = 10.0f;
   float hysteresisFraction = 0.1f;
+  // Intervalo nominal de amostragem. Gap maior que 2x zera a
+  // sustentação/limpeza: tempo sem observação não é creditado.
+  float expectedIntervalMinutes = 5.0f;
 };
 
 struct AlertTransition {

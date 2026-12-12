@@ -133,8 +133,24 @@ function parseIsoDate(iso: string): number {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!match) throw new RangeError(`data ISO inválida: ${iso}`);
   const ms = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  if (!Number.isFinite(ms)) throw new RangeError(`data inválida: ${iso}`);
+  // Ida-e-volta: 2026-02-30 não pode virar 2026-03-02 em silêncio.
+  if (!Number.isFinite(ms) || toIsoDate(ms) !== iso) {
+    throw new RangeError(`data inexistente: ${iso}`);
+  }
   return ms;
+}
+
+/** Escapa texto livre para Markdown: sem injeção de título/tabela/HTML. */
+export function escapeMarkdown(text: string): string {
+  return String(text ?? "")
+    .replace(/[\r\n]+/g, " ")
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/&(?!(lt|gt);)/g, "&amp;")
+    .replace(/^\s*#/, "\\#")
+    .trim();
 }
 
 function toIsoDate(ms: number): string {
@@ -146,7 +162,16 @@ export function maintenanceStatus(
   todayIso: string,
 ): MaintenanceStatus[] {
   const today = parseIsoDate(todayIso);
-  const byId = new Map(records.map((r) => [r.activityId, r.lastDoneIso]));
+  const byId = new Map<MaintenanceActivityId, string | null>();
+  for (const record of records) {
+    if (byId.has(record.activityId)) {
+      throw new RangeError(`atividade duplicada no registro: ${record.activityId}`);
+    }
+    if (record.lastDoneIso !== null && parseIsoDate(record.lastDoneIso) > today) {
+      throw new RangeError(`última execução no futuro: ${record.activityId} ${record.lastDoneIso}`);
+    }
+    byId.set(record.activityId, record.lastDoneIso);
+  }
   return MAINTENANCE_PLAN.map((activity) => {
     const lastDoneIso = byId.get(activity.id) ?? null;
     if (lastDoneIso === null) {
@@ -183,7 +208,7 @@ export interface TimedReading {
 
 export interface ParameterCompliance {
   id: ParameterId;
-  /** % das leituras válidas dentro da referência (conforme + atenção). */
+  /** % do tempo observado dentro da referência (conforme + atenção). */
   pctWithinReference: number;
   /** % das leituras válidas fora da referência. */
   pctOutOfReference: number;
@@ -202,6 +227,8 @@ export interface ComplianceSummary {
   /** Média de 24 h de PM2,5/PM10 na janela final (referência da norma). */
   pm25Mean24h: number | null;
   pm10Mean24h: number | null;
+  /** Cobertura temporal da janela de 24 h, % (média exige >= 75%). */
+  pmMean24hCoveragePct: number;
 }
 
 function parameterValue(id: ParameterId, reading: AirReading): number {
@@ -223,22 +250,36 @@ function parameterValue(id: ParameterId, reading: AirReading): number {
 
 export function complianceSummary(readings: TimedReading[]): ComplianceSummary {
   const total = readings.length;
-  const valid = readings.filter((r) => isPlausibleReading(r.reading));
+  // Ordena por tempo e pondera cada leitura pelo intervalo desde a
+  // anterior (a leitura representa o período que a precede): conformidade
+  // é % do TEMPO, não % da contagem de leituras.
+  const ordered = [...readings]
+    .filter((r) => Number.isFinite(r.atMinute))
+    .sort((a, b) => a.atMinute - b.atMinute);
+  const weights = ordered.map((r, i) => {
+    if (i > 0) return Math.max(0, r.atMinute - (ordered[i - 1]?.atMinute ?? r.atMinute));
+    const next = ordered[1];
+    return next ? Math.max(0, next.atMinute - r.atMinute) : 1;
+  });
+  const validIdx = ordered
+    .map((r, i) => ({ r, weight: weights[i] ?? 0 }))
+    .filter(({ r }) => isPlausibleReading(r.reading));
+  const valid = validIdx.map(({ r }) => r);
   const ids: ParameterId[] = ["temperatura", "umidade", "co2", "pm25", "pm10"];
 
   const perParameter = ids.map((id) => {
     let within = 0;
     let out = 0;
-    let sum = 0;
+    let weightedSum = 0;
     let worst = Number.NEGATIVE_INFINITY;
     let worstLow = Number.POSITIVE_INFINITY;
-    for (const { reading } of valid) {
+    for (const { r: { reading }, weight } of validIdx) {
       const verdict = classifyReading(reading).find((v) => v.id === id);
       if (!verdict) continue;
-      if (verdict.status === "fora") out += 1;
-      else within += 1;
+      if (verdict.status === "fora") out += weight;
+      else within += weight;
       const value = parameterValue(id, reading);
-      sum += value;
+      weightedSum += value * weight;
       if (value > worst) worst = value;
       if (value < worstLow) worstLow = value;
     }
@@ -247,35 +288,47 @@ export function complianceSummary(readings: TimedReading[]): ComplianceSummary {
       id,
       pctWithinReference: counted === 0 ? 0 : (within / counted) * 100,
       pctOutOfReference: counted === 0 ? 0 : (out / counted) * 100,
-      mean: counted === 0 ? 0 : sum / counted,
-      // Para umidade, o pior pode ser o mínimo (ar seco) ou o máximo
-      // (fungos): reporta o extremo mais distante da faixa.
+      mean: counted === 0 ? 0 : weightedSum / counted,
       worst:
         id === "umidade"
-          ? Math.abs(worstLow - NBR_17037.humidityMinPct) >
-            Math.abs(worst - NBR_17037.humidityMaxPct)
-            ? worstLow
-            : worst
+          ? counted === 0
+            ? 0
+            : Math.abs(worstLow - NBR_17037.humidityMinPct) >
+                Math.abs(worst - NBR_17037.humidityMaxPct)
+              ? worstLow
+              : worst
           : worst === Number.NEGATIVE_INFINITY
             ? 0
             : worst,
     };
   });
 
-  const lastMinute = readings.reduce((max, r) => Math.max(max, r.atMinute), 0);
-  const window24h = valid.filter((r) => r.atMinute >= lastMinute - 24 * 60);
-  const meanOf = (pick: (r: AirReading) => number): number | null =>
-    window24h.length === 0
-      ? null
-      : window24h.reduce((acc, r) => acc + pick(r.reading), 0) / window24h.length;
+  // Média de 24 h: janela (fim-1440, fim], ponderada por tempo e só
+  // reportada com cobertura mínima de 75% da janela — uma leitura só
+  // não é "média de 24 h".
+  const lastMinute = ordered.reduce((max, r) => Math.max(max, r.atMinute), 0);
+  const windowStart = lastMinute - 24 * 60;
+  let coveredMinutes = 0;
+  let pm25Weighted = 0;
+  let pm10Weighted = 0;
+  ordered.forEach((r, i) => {
+    if (r.atMinute <= windowStart || !isPlausibleReading(r.reading)) return;
+    const weight = Math.min(weights[i] ?? 0, r.atMinute - windowStart);
+    coveredMinutes += weight;
+    pm25Weighted += r.reading.pm25UgM3 * weight;
+    pm10Weighted += r.reading.pm10UgM3 * weight;
+  });
+  const coveragePct = Math.min(100, (coveredMinutes / (24 * 60)) * 100);
+  const hasCoverage = coveragePct >= 75 && coveredMinutes > 0;
 
   return {
     totalReadings: total,
     validReadings: valid.length,
     pctSensorFailure: total === 0 ? 100 : ((total - valid.length) / total) * 100,
     perParameter,
-    pm25Mean24h: meanOf((r) => r.pm25UgM3),
-    pm10Mean24h: meanOf((r) => r.pm10UgM3),
+    pm25Mean24h: hasCoverage ? pm25Weighted / coveredMinutes : null,
+    pm10Mean24h: hasCoverage ? pm10Weighted / coveredMinutes : null,
+    pmMean24hCoveragePct: coveragePct,
   };
 }
 
@@ -396,12 +449,12 @@ const fmt = (value: number, digits = 0): string =>
 export function pmocReportMarkdown(report: PmocReport): string {
   const { input, compliance } = report;
   const lines: string[] = [];
-  lines.push(`# Relatório de acompanhamento do PMOC — ${input.establishment}`);
+  lines.push(`# Relatório de acompanhamento do PMOC — ${escapeMarkdown(input.establishment)}`);
   lines.push("");
-  lines.push(`- **Endereço:** ${input.address}`);
-  lines.push(`- **Responsável técnico:** ${input.responsibleTechnician}`);
+  lines.push(`- **Endereço:** ${escapeMarkdown(input.address)}`);
+  lines.push(`- **Responsável técnico:** ${escapeMarkdown(input.responsibleTechnician)}`);
   lines.push(`- **Data do relatório:** ${input.reportDateIso}`);
-  lines.push(`- **Período das leituras:** ${input.periodLabel}`);
+  lines.push(`- **Período das leituras:** ${escapeMarkdown(input.periodLabel)}`);
   lines.push(
     `- **Base legal e técnica:** Lei 13.589/2018 (PMOC obrigatório); Portaria GM/MS 3.523/1998 (conteúdo do plano); ABNT NBR 17037:2023 (padrões referenciais — a RE ANVISA 9/2003 foi revogada pela RDC 886/2024).`,
   );
@@ -412,7 +465,7 @@ export function pmocReportMarkdown(report: PmocReport): string {
   lines.push("|---|---|---|---:|");
   for (const item of input.equipment) {
     lines.push(
-      `| ${item.tag} | ${item.type} | ${item.room} | ${fmt(item.capacityBtuPerHour)} |`,
+      `| ${escapeMarkdown(item.tag)} | ${escapeMarkdown(item.type)} | ${escapeMarkdown(item.room)} | ${fmt(item.capacityBtuPerHour)} |`,
     );
   }
   lines.push("");
@@ -446,10 +499,14 @@ export function pmocReportMarkdown(report: PmocReport): string {
       `| ${label} | ${reference} | ${fmt(param.pctWithinReference, 1)}% | ${fmt(param.pctOutOfReference, 1)}% | ${fmt(param.mean, digits)} | ${fmt(param.worst, digits)} |`,
     );
   }
+  lines.push("");
   if (compliance.pm25Mean24h !== null && compliance.pm10Mean24h !== null) {
-    lines.push("");
     lines.push(
-      `Médias de 24 h (janela final): PM2,5 **${fmt(compliance.pm25Mean24h, 1)} µg/m³** (referência 25) · PM10 **${fmt(compliance.pm10Mean24h, 1)} µg/m³** (referência 50).`,
+      `Médias de 24 h (janela final, cobertura de ${fmt(compliance.pmMean24hCoveragePct, 0)}%): PM2,5 **${fmt(compliance.pm25Mean24h, 1)} µg/m³** (referência 25) · PM10 **${fmt(compliance.pm10Mean24h, 1)} µg/m³** (referência 50).`,
+    );
+  } else {
+    lines.push(
+      `Médias de 24 h de partículas não reportadas: cobertura de apenas ${fmt(compliance.pmMean24hCoveragePct, 0)}% da janela de 24 h (mínimo de 75% para a média valer como média de 24 h).`,
     );
   }
   lines.push("");

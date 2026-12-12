@@ -40,12 +40,19 @@ export interface AlertConfig {
   clearMinutes: number;
   /** Margem de histerese como fração do limite (0–0,5). */
   hysteresisFraction: number;
+  /**
+   * Intervalo nominal de amostragem, minutos (padrão 5). Tempo sem
+   * observação NÃO é creditado: gap maior que 2× este intervalo zera a
+   * sustentação/limpeza em curso — alerta exige desvio OBSERVADO.
+   */
+  expectedIntervalMinutes?: number;
 }
 
 export const DEFAULT_ALERT_CONFIG: AlertConfig = {
   sustainMinutes: 15,
   clearMinutes: 10,
   hysteresisFraction: 0.1,
+  expectedIntervalMinutes: 5,
 };
 
 interface ChannelState {
@@ -67,7 +74,7 @@ const KINDS: AlertKind[] = [
 ];
 
 export class AlertEngine {
-  private readonly config: AlertConfig;
+  private readonly config: Required<AlertConfig>;
   private readonly channels = new Map<AlertKind, ChannelState>();
   private lastMinute: number | null = null;
 
@@ -81,11 +88,15 @@ export class AlertEngine {
       config.clearMinutes > 24 * 60 ||
       !Number.isFinite(config.hysteresisFraction) ||
       config.hysteresisFraction < 0 ||
-      config.hysteresisFraction > 0.5
+      config.hysteresisFraction > 0.5 ||
+      (config.expectedIntervalMinutes !== undefined &&
+        (!Number.isFinite(config.expectedIntervalMinutes) ||
+          config.expectedIntervalMinutes <= 0 ||
+          config.expectedIntervalMinutes > 24 * 60))
     ) {
       throw new RangeError("configuração de alerta fora da faixa válida");
     }
-    this.config = config;
+    this.config = { expectedIntervalMinutes: 5, ...config };
     for (const kind of KINDS) {
       this.channels.set(kind, { active: false, deviatingMinutes: 0, clearingMinutes: 0 });
     }
@@ -102,7 +113,20 @@ export class AlertEngine {
    */
   ingest(reading: AirReading, atMinute: number, roomName = "ambiente"): AlertEvent[] {
     if (!Number.isFinite(atMinute)) throw new RangeError("atMinute inválido");
-    const dt = this.lastMinute === null ? 0 : Math.max(0, atMinute - this.lastMinute);
+    // Relógio não-monotônico: leitura ignorada, sem mover lastMinute
+    // (senão o intervalo seguinte seria contado duas vezes).
+    if (this.lastMinute !== null && atMinute < this.lastMinute) return [];
+    const bruto = this.lastMinute === null ? 0 : atMinute - this.lastMinute;
+    const teto = 2 * this.config.expectedIntervalMinutes;
+    const gap = bruto > teto;
+    if (gap) {
+      // Gap sem dados: nada foi observado — sustentação e limpeza zeram.
+      for (const channel of this.channels.values()) {
+        channel.deviatingMinutes = 0;
+        channel.clearingMinutes = 0;
+      }
+    }
+    const dt = gap ? 0 : Math.min(bruto, teto);
     this.lastMinute = atMinute;
 
     const events: AlertEvent[] = [];

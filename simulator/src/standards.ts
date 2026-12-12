@@ -99,10 +99,14 @@ export function isPlausibleReading(reading: AirReading): boolean {
   return (
     isFiniteIn(reading.temperatureC, SENSOR_RANGES.temperatureC.min, SENSOR_RANGES.temperatureC.max) &&
     isFiniteIn(reading.relativeHumidityPct, SENSOR_RANGES.relativeHumidityPct.min, SENSOR_RANGES.relativeHumidityPct.max) &&
-    isFiniteIn(reading.co2Ppm, SENSOR_RANGES.co2Ppm.min, SENSOR_RANGES.co2Ppm.max) &&
-    isFiniteIn(reading.co2OutdoorPpm, SENSOR_RANGES.co2Ppm.min, SENSOR_RANGES.co2Ppm.max) &&
+    // CO2 interno perto de zero ou externo absurdo é falha de sensor,
+    // não "renovação excelente": faixa física do ar ambiente.
+    isFiniteIn(reading.co2Ppm, 300, SENSOR_RANGES.co2Ppm.max) &&
+    isFiniteIn(reading.co2OutdoorPpm, 300, 2000) &&
     isFiniteIn(reading.pm25UgM3, SENSOR_RANGES.pmUgM3.min, SENSOR_RANGES.pmUgM3.max) &&
     isFiniteIn(reading.pm10UgM3, SENSOR_RANGES.pmUgM3.min, SENSOR_RANGES.pmUgM3.max) &&
+    // PM2,5 é subconjunto do PM10: maior que ele é leitura impossível.
+    reading.pm25UgM3 <= reading.pm10UgM3 &&
     (reading.airVelocityMs === undefined ||
       isFiniteIn(reading.airVelocityMs, SENSOR_RANGES.airVelocityMs.min, SENSOR_RANGES.airVelocityMs.max))
   );
@@ -121,7 +125,11 @@ const fmt = (value: number, digits = 0): string =>
  */
 export function classifyReading(reading: AirReading): ParameterVerdict[] {
   if (!isPlausibleReading(reading)) {
-    return (["temperatura", "umidade", "co2", "pm25", "pm10"] as ParameterId[]).map(
+    const ids: ParameterId[] = ["temperatura", "umidade", "co2", "pm25", "pm10"];
+    if (reading && typeof reading === "object" && reading.airVelocityMs !== undefined) {
+      ids.push("velocidade");
+    }
+    return ids.map(
       (id) => ({
         id,
         label: labelOf(id),
@@ -317,6 +325,9 @@ export function airQualityIndex(reading: AirReading): number {
   penalties.push(capPenalty(Math.max(0, reading.co2Ppm - reading.co2OutdoorPpm), NBR_17037.co2DeltaMaxPpm));
   penalties.push(capPenalty(reading.pm25UgM3, NBR_17037.pm25MaxUgM3));
   penalties.push(capPenalty(reading.pm10UgM3, NBR_17037.pm10MaxUgM3));
+  if (reading.airVelocityMs !== undefined) {
+    penalties.push(capPenalty(reading.airVelocityMs, NBR_17037.airVelocityMaxMs));
+  }
 
   const worst = Math.max(...penalties);
   const mean = penalties.reduce((a, b) => a + b, 0) / penalties.length;

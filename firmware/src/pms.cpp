@@ -15,10 +15,16 @@ bool parsePmsFrame(const uint8_t* frame, std::size_t length, PmsReading& out) {
   for (std::size_t i = 0; i < 30; i += 1) sum += frame[i];
   if (static_cast<uint16_t>(sum & 0xFFFF) != bigEndian16(frame + 30)) return false;
 
+  if (frame[29] != 0) return false;  // byte de erro do sensor
   // Valores "atmosféricos" (atm) — os indicados para ambiente real.
-  out.pm1UgM3 = bigEndian16(frame + 10);
-  out.pm25UgM3 = bigEndian16(frame + 12);
-  out.pm10UgM3 = bigEndian16(frame + 14);
+  const uint16_t pm1 = bigEndian16(frame + 10);
+  const uint16_t pm25 = bigEndian16(frame + 12);
+  const uint16_t pm10 = bigEndian16(frame + 14);
+  // PM1,0 <= PM2,5 <= PM10 por definição; fora disso é quadro impossível.
+  if (pm1 > pm25 || pm25 > pm10) return false;
+  out.pm1UgM3 = pm1;
+  out.pm25UgM3 = pm25;
+  out.pm10UgM3 = pm10;
   return true;
 }
 
@@ -38,6 +44,23 @@ bool PmsStreamParser::feed(uint8_t byte, PmsReading& out) {
   }
   buffer_[index_++] = byte;
   if (index_ < kPmsFrameLength) return false;
-  index_ = 0;
-  return parsePmsFrame(buffer_, kPmsFrameLength, out);
+  if (parsePmsFrame(buffer_, kPmsFrameLength, out)) {
+    index_ = 0;
+    return true;
+  }
+  // Ressincroniza procurando o próximo cabeçalho DENTRO do buffer: um
+  // quadro válido sobreposto a um corrompido não é perdido.
+  for (std::size_t start = 1; start + 1 < kPmsFrameLength; start += 1) {
+    if (buffer_[start] == 0x42 && buffer_[start + 1] == 0x4D) {
+      const std::size_t remaining = kPmsFrameLength - start;
+      for (std::size_t i = 0; i < remaining; i += 1) {
+        buffer_[i] = buffer_[start + i];
+      }
+      index_ = remaining;
+      return false;
+    }
+  }
+  index_ = (buffer_[kPmsFrameLength - 1] == 0x42) ? 1 : 0;
+  if (index_ == 1) buffer_[0] = 0x42;
+  return false;
 }

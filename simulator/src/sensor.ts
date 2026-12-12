@@ -29,7 +29,8 @@ export function seededRandom(seed: number): () => number {
 
 /** Ruído gaussiano aproximado (soma de uniformes), média 0, desvio ~1. */
 function gaussian(random: () => number): number {
-  return (random() + random() + random() + random() - 2) / 1.15;
+  // Soma de 4 uniformes centrada: desvio sqrt(4/12) ≈ 0,577.
+  return (random() + random() + random() + random() - 2) / 0.577;
 }
 
 export interface SensorOptions {
@@ -71,7 +72,12 @@ export class SimulatedSensor {
    * (fail-closed), nunca como conformidade.
    */
   read(config: RoomConfig, state: RoomState): AirReading {
-    if (this.random() < this.failureProbability) {
+    // Estado inválido vira leitura de falha (NaN), nunca número inventado.
+    const stateOk = [
+      state.temperatureC, state.relativeHumidityPct, state.co2Ppm,
+      state.pm25UgM3, state.pm10UgM3, state.elapsedMinutes,
+    ].every(Number.isFinite);
+    if (!stateOk || this.random() < this.failureProbability) {
       return {
         temperatureC: Number.NaN,
         relativeHumidityPct: Number.NaN,
@@ -92,8 +98,12 @@ export class SimulatedSensor {
       ),
       co2Ppm: Math.max(0, Math.round(state.co2Ppm + co2Noise + driftPpm)),
       co2OutdoorPpm: config.outdoorCo2Ppm,
-      pm25UgM3: Math.max(0, Math.round(state.pm25UgM3 + gaussian(this.random) * 3)),
-      pm10UgM3: Math.max(0, Math.round(state.pm10UgM3 + gaussian(this.random) * 4)),
+      // PM10 >= PM2,5 sempre: ruído correlacionado (PM2,5 é subconjunto).
+      ...(() => {
+        const pm25 = Math.max(0, Math.round(state.pm25UgM3 + gaussian(this.random) * 3));
+        const pm10 = Math.max(pm25, Math.round(state.pm10UgM3 + gaussian(this.random) * 4));
+        return { pm25UgM3: pm25, pm10UgM3: pm10 };
+      })(),
     };
   }
 }

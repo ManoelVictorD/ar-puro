@@ -106,8 +106,24 @@ export function initialRoomState(config: RoomConfig): RoomState {
  * Infinity de propósito, para o painel mostrar "sem regime" em vez de um
  * número falso.
  */
+function validateOccupancy(occupancy: OccupancyInput): void {
+  requireFinite("people", occupancy.people, 0, 100_000);
+  if (!Number.isInteger(occupancy.people)) {
+    throw new RangeError(`people deve ser inteiro: ${occupancy.people}`);
+  }
+  requireFinite(
+    "co2PerPersonLPerHour",
+    occupancy.co2PerPersonLPerHour ?? DEFAULT_CO2_PER_PERSON_L_PER_HOUR,
+    1,
+    300,
+  );
+  requireFinite("pm25SourceUgPerHour", occupancy.pm25SourceUgPerHour ?? 0, 0, 10_000_000);
+  requireFinite("pm10SourceUgPerHour", occupancy.pm10SourceUgPerHour ?? 0, 0, 10_000_000);
+}
+
 export function steadyStateCo2Ppm(config: RoomConfig, occupancy: OccupancyInput): number {
   validateRoomConfig(config);
+  validateOccupancy(occupancy);
   const q = config.airChangesPerHour * config.volumeM3; // m³/h
   if (q <= 0) return Number.POSITIVE_INFINITY;
   const generationM3PerHour =
@@ -124,7 +140,7 @@ export function requiredOutdoorAir(
   occupancy: OccupancyInput,
   co2DeltaLimitPpm = 700,
 ): { totalM3PerHour: number; perPersonM3PerHour: number; perPersonLPerSecond: number } {
-  requireFinite("people", occupancy.people, 0, 100_000);
+  validateOccupancy(occupancy);
   requireFinite("co2DeltaLimitPpm", co2DeltaLimitPpm, 50, 5000);
   const perPersonL = occupancy.co2PerPersonLPerHour ?? DEFAULT_CO2_PER_PERSON_L_PER_HOUR;
   requireFinite("co2PerPersonLPerHour", perPersonL, 1, 300);
@@ -170,13 +186,17 @@ export function stepRoom(
 ): RoomState {
   validateRoomConfig(config);
   requireFinite("dtMinutes", dtMinutes, 0, 24 * 60);
-  requireFinite("people", occupancy.people, 0, 100_000);
+  validateOccupancy(occupancy);
+  // Estado corrompido não se propaga: NaN/Infinity no estado é rejeitado.
+  requireFinite("state.co2Ppm", state.co2Ppm, 0, 100_000);
+  requireFinite("state.pm25UgM3", state.pm25UgM3, 0, 100_000);
+  requireFinite("state.pm10UgM3", state.pm10UgM3, 0, 100_000);
+  requireFinite("state.temperatureC", state.temperatureC, -50, 80);
+  requireFinite("state.relativeHumidityPct", state.relativeHumidityPct, 0, 100);
+  requireFinite("state.elapsedMinutes", state.elapsedMinutes, 0, 100_000_000);
   const perPersonL = occupancy.co2PerPersonLPerHour ?? DEFAULT_CO2_PER_PERSON_L_PER_HOUR;
-  requireFinite("co2PerPersonLPerHour", perPersonL, 1, 300);
   const pm25Source = occupancy.pm25SourceUgPerHour ?? 0;
   const pm10Source = occupancy.pm10SourceUgPerHour ?? 0;
-  requireFinite("pm25SourceUgPerHour", pm25Source, 0, 10_000_000);
-  requireFinite("pm10SourceUgPerHour", pm10Source, 0, 10_000_000);
 
   const dtHours = dtMinutes / 60;
 

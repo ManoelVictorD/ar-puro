@@ -108,9 +108,13 @@ classificação resulta em negação/rejeição — nunca em liberação.
 
 ## 6. Riscos residuais aceitos (com plano)
 
-1. **MQTT local sem TLS.** O broker é local, na rede do prédio. Plano:
-   em instalação definitiva, broker com usuário/senha + ACL por
-   ambiente; se remoto, MQTTS com certificado.
+1. **MQTT local sem TLS só na LAN.** Broker remoto sem TLS é recusado no
+   boot; MQTTS é suportado com `MQTT_USE_TLS=1` + CA fixada em
+   `MQTT_CA_CERT` (sem CA, recusa — nunca `setInsecure`). Webhook https
+   exige `WEBHOOK_CA_CERT`; http só para gateway na LAN. Risco residual:
+   dentro da LAN, telemetria sem TLS pode ser farejada por quem já está
+   na rede do prédio — mitigado por broker com usuário/senha + ACL por
+   ambiente em instalação definitiva.
 2. **Sensor de baixo custo com erro declarado.** SCD41 ±(40 ppm + 5%) e
    PMS5003 ±10 µg/m³ servem para controle contínuo e alerta, não para
    substituir a análise laboratorial do PMOC. Plano: calibração
@@ -122,3 +126,16 @@ classificação resulta em negação/rejeição — nunca em liberação.
 4. **Sem persistência no ESP32.** O histórico vive no painel/broker;
    reiniciar o ESP32 não apaga o relatório, mas o intervalo sem
    telemetria aparece como falha de medição — registrado, não escondido.
+
+## Auditoria 12/12 — passadas 3/4
+
+- Alerta (simulador e firmware): tempo sem observação não é creditado —
+  gap maior que 2× o intervalo nominal zera sustentação/limpeza e
+  relógio não-monotônico é ignorado.
+- Relatório PMOC: todo texto livre escapado para Markdown/HTML; datas
+  validadas ida-e-volta, sem futuro nem duplicidade; conformidade
+  ponderada por tempo e média de 24 h só com cobertura >= 75% declarada.
+- Firmware: `classify*` com NaN é falha; saturação é não-conformidade;
+  PMS rejeita byte de erro e valores impossíveis e ressincroniza em
+  quadro sobreposto; JSON com escape e `null` em falha; rede com
+  backoff e timeouts, sem bloquear a medição.

@@ -97,6 +97,41 @@ void test_stream_parser_two_frames() {
   TEST_ASSERT_EQUAL_UINT16(5, reading.pm25UgM3);
 }
 
+static void fixChecksum(uint8_t frame[32]) {
+  uint32_t sum = 0;
+  for (int i = 0; i < 30; i += 1) sum += frame[i];
+  frame[30] = static_cast<uint8_t>(sum >> 8);
+  frame[31] = static_cast<uint8_t>(sum & 0xFF);
+}
+
+void test_rejects_sensor_error_and_impossible_values() {
+  uint8_t frame[32];
+  PmsReading reading{0, 0, 0};
+  buildFrame(frame, 5, 12, 20);
+  frame[29] = 0x07;  // byte de erro do sensor
+  fixChecksum(frame);
+  TEST_ASSERT_FALSE(parsePmsFrame(frame, 32, reading));
+  buildFrame(frame, 5, 2000, 10);  // PM2,5 > PM10: impossível
+  TEST_ASSERT_FALSE(parsePmsFrame(frame, 32, reading));
+}
+
+void test_stream_parser_recovers_overlapped_frame() {
+  uint8_t valid[32];
+  buildFrame(valid, 7, 30, 45);
+  // Quadro corrompido de 10 bytes seguido do válido sobreposto: o parser
+  // ressincroniza no cabeçalho dentro do buffer e decodifica o válido.
+  PmsStreamParser parser;
+  PmsReading reading{0, 0, 0};
+  const uint8_t garbage[10] = {0x42, 0x4D, 0, 28, 1, 2, 3, 4, 5, 6};
+  bool decoded = false;
+  for (uint8_t byte : garbage) parser.feed(byte, reading);
+  for (int i = 0; i < 32; i += 1) {
+    if (parser.feed(valid[i], reading)) decoded = true;
+  }
+  TEST_ASSERT_TRUE(decoded);
+  TEST_ASSERT_EQUAL_UINT16(30, reading.pm25UgM3);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_parse_valid_frame);
@@ -104,5 +139,7 @@ int main(int, char**) {
   RUN_TEST(test_rejects_bad_header_and_short_frame);
   RUN_TEST(test_stream_parser_resynchronizes);
   RUN_TEST(test_stream_parser_two_frames);
+  RUN_TEST(test_rejects_sensor_error_and_impossible_values);
+  RUN_TEST(test_stream_parser_recovers_overlapped_frame);
   return UNITY_END();
 }

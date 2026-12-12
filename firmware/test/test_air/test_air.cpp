@@ -55,6 +55,21 @@ void test_invalid_reading_is_falha_never_conforme() {
   TEST_ASSERT_TRUE(overallStatus(absurd) == OverallStatus::Falha);
 }
 
+void test_classify_nan_is_falha_and_saturation_is_fora() {
+  TEST_ASSERT_TRUE(classifyCo2(NAN, 420.0f) == ParameterStatus::Falha);
+  TEST_ASSERT_TRUE(classifyPm25(NAN) == ParameterStatus::Falha);
+  TEST_ASSERT_TRUE(classifyPm10(NAN) == ParameterStatus::Falha);
+  TEST_ASSERT_TRUE(classifyTemperature(NAN) == ParameterStatus::Falha);
+  TEST_ASSERT_TRUE(classifyHumidity(NAN) == ParameterStatus::Falha);
+  AirReading saturated = good();
+  saturated.co2Ppm = 6000.0f;
+  TEST_ASSERT_TRUE(overallStatus(saturated) == OverallStatus::NaoConforme);
+  AirReading impossible = good();
+  impossible.pm25UgM3 = 30.0f;
+  impossible.pm10UgM3 = 10.0f;
+  TEST_ASSERT_FALSE(isPlausibleReading(impossible));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_good_reading_is_conforme);
@@ -62,5 +77,6 @@ int main(int, char**) {
   RUN_TEST(test_temperature_and_humidity_ranges);
   RUN_TEST(test_particles_caps);
   RUN_TEST(test_invalid_reading_is_falha_never_conforme);
+  RUN_TEST(test_classify_nan_is_falha_and_saturation_is_fora);
   return UNITY_END();
 }

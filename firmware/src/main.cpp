@@ -30,6 +30,7 @@
 #include <PubSubClient.h>
 #include <WiFi.h>
 #include <WiFiClient.h>
+#include <WiFiClientSecure.h>
 #include <Wire.h>
 
 #include <cmath>
@@ -49,9 +50,24 @@
 #define MQTT_PORT 1883
 #define MQTT_USER ""
 #define MQTT_PASSWORD ""
+#define MQTT_USE_TLS 0
+#define MQTT_CA_CERT ""
 #define WHATSAPP_WEBHOOK_URL ""
+#define WEBHOOK_CA_CERT ""
 #define ROOM_NAME "Sala 204"
 #define OUTDOOR_CO2_PPM 420
+#endif
+
+// secrets.h antigo (sem os campos de TLS) continua compilando: o padrão
+// é sem TLS, o que restringe broker/webhook à LAN.
+#ifndef MQTT_USE_TLS
+#define MQTT_USE_TLS 0
+#endif
+#ifndef MQTT_CA_CERT
+#define MQTT_CA_CERT ""
+#endif
+#ifndef WEBHOOK_CA_CERT
+#define WEBHOOK_CA_CERT ""
 #endif
 
 static constexpr uint8_t kPinBuzzer = 25;
@@ -66,8 +82,15 @@ static constexpr unsigned long kTelemetryIntervalMs = 60UL * 1000UL;
 static constexpr unsigned long kBuzzerRepeatMs = 60UL * 1000UL;
 
 static WiFiClient wifi_client;
+static WiFiClientSecure wifi_client_secure;
 static PubSubClient mqtt_client(wifi_client);
-static AlertEngine alert_engine;
+// Amostragem de 10 s: gap de rede/sensor maior que 20 s não credita tempo.
+static AlertEngine alert_engine(AlertConfig{15.0f, 10.0f, 0.1f, 10.0f / 60.0f});
+static bool mqtt_config_ok = false;
+static bool webhook_config_ok = false;
+static unsigned long next_wifi_attempt_ms = 0;
+static unsigned long next_mqtt_attempt_ms = 0;
+static unsigned long mqtt_backoff_ms = 15000UL;
 static PmsStreamParser pms_parser;
 static PmsReading last_pms{0, 0, 0};
 static bool pms_valid = false;
@@ -159,38 +182,163 @@ static void Beep(uint16_t freq_hz, uint16_t ms) {
   delay(ms + 80);
 }
 
+// ---- Rede segura: TLS com CA fixada ou só LAN, nunca texto claro remoto ----
+// Broker/webhook fora da LAN sem TLS é RECUSADO no boot (alerta local
+// continua): senha MQTT e texto do alerta não viajam em claro na internet.
+static bool IsPrivateIpv4(const char* host) {
+  unsigned int a = 0, b = 0, c = 0, d = 0;
+  char tail = '\0';
+  if (std::sscanf(host, "%u.%u.%u.%u%c", &a, &b, &c, &d, &tail) != 4) return false;
+  if (a > 255 || b > 255 || c > 255 || d > 255) return false;
+  return a == 10 || a == 127 || (a == 172 && b >= 16 && b <= 31) ||
+         (a == 192 && b == 168);
+}
+
+static bool IsLanHost(const char* host) {
+  if (IsPrivateIpv4(host)) return true;
+  const std::size_t len = std::strlen(host);
+  return len > 6 && std::strcmp(host + len - 6, ".local") == 0;
+}
+
+// Extrai o host de uma URL http(s)://host[:porta]/... para `out`.
+static bool UrlHost(const char* url, char* out, std::size_t out_size) {
+  const char* start = std::strstr(url, "://");
+  if (start == nullptr) return false;
+  start += 3;
+  std::size_t n = 0;
+  while (start[n] != '\0' && start[n] != '/' && start[n] != ':' &&
+         start[n] != '?' && start[n] != '#') {
+    if (n + 1 >= out_size) return false;
+    out[n] = start[n];
+    n += 1;
+  }
+  out[n] = '\0';
+  return n > 0;
+}
+
+static bool ValidateNetworkConfig() {
+  bool ok = true;
+  if (MQTT_USE_TLS) {
+    if (MQTT_CA_CERT[0] == '\0') {
+      Serial.println("ar-puro: MQTT_USE_TLS sem MQTT_CA_CERT — MQTT recusado (sem setInsecure).");
+      ok = false;
+    } else {
+      wifi_client_secure.setCACert(MQTT_CA_CERT);
+      wifi_client_secure.setHandshakeTimeout(5);
+      mqtt_client.setClient(wifi_client_secure);
+    }
+  } else if (!IsLanHost(MQTT_BROKER)) {
+    Serial.println("ar-puro: broker MQTT remoto sem TLS — recusado. Use MQTT_USE_TLS=1 com CA ou broker na LAN.");
+    ok = false;
+  }
+  mqtt_config_ok = ok;
+
+  webhook_config_ok = false;
+  if (WHATSAPP_WEBHOOK_URL[0] != '\0') {
+    char host[128];
+    const bool https = std::strncmp(WHATSAPP_WEBHOOK_URL, "https://", 8) == 0;
+    const bool http = std::strncmp(WHATSAPP_WEBHOOK_URL, "http://", 7) == 0;
+    if (https && WEBHOOK_CA_CERT[0] != '\0' && UrlHost(WHATSAPP_WEBHOOK_URL, host, sizeof(host))) {
+      webhook_config_ok = true;
+    } else if (http && UrlHost(WHATSAPP_WEBHOOK_URL, host, sizeof(host)) && IsLanHost(host)) {
+      webhook_config_ok = true;
+    } else {
+      Serial.println("ar-puro: webhook recusado — https exige WEBHOOK_CA_CERT; http só na LAN.");
+    }
+  }
+  return ok;
+}
+
+// Escape JSON de string (aspas, barra, controles) — ROOM_NAME livre não
+// quebra nem injeta no payload.
+static void JsonEscape(const char* in, char* out, std::size_t out_size) {
+  std::size_t n = 0;
+  for (std::size_t i = 0; in[i] != '\0' && n + 7 < out_size; i += 1) {
+    const unsigned char ch = static_cast<unsigned char>(in[i]);
+    if (ch == '"' || ch == '\\') {
+      out[n++] = '\\';
+      out[n++] = static_cast<char>(ch);
+    } else if (ch < 0x20) {
+      n += static_cast<std::size_t>(
+          std::snprintf(out + n, out_size - n, "\\u%04x", ch));
+    } else {
+      out[n++] = static_cast<char>(ch);
+    }
+  }
+  out[n] = '\0';
+}
+
+// Número JSON válido ou null em falha (nunca "nan"/"inf").
+static void JsonNumber(float value, int decimals, char* out, std::size_t out_size) {
+  if (!std::isfinite(value)) {
+    std::snprintf(out, out_size, "null");
+  } else if (decimals == 0) {
+    std::snprintf(out, out_size, "%.0f", value);
+  } else {
+    std::snprintf(out, out_size, "%.1f", value);
+  }
+}
+
 static void SendWhatsApp(const char* text) {
-  // Sem gateway configurado, não há para onde enviar — o buzzer local
-  // continua sendo o alerta. O texto nunca vai para o log serial.
-  if (WHATSAPP_WEBHOOK_URL[0] == '\0' || WiFi.status() != WL_CONNECTED) return;
+  if (!webhook_config_ok || WiFi.status() != WL_CONNECTED) return;
+  char escaped[512];
+  JsonEscape(text, escaped, sizeof(escaped));
+  char body[560];
+  std::snprintf(body, sizeof(body), "{\"text\":\"%s\"}", escaped);
   HTTPClient http;
-  http.begin(WHATSAPP_WEBHOOK_URL);
-  http.addHeader("Content-Type", "application/json");
-  char body[320];
-  std::snprintf(body, sizeof(body), "{\"text\":\"%s\"}", text);
-  http.POST(reinterpret_cast<uint8_t*>(body), std::strlen(body));
+  http.setConnectTimeout(3000);
+  http.setTimeout(3000);
+  bool begun = false;
+  if (std::strncmp(WHATSAPP_WEBHOOK_URL, "https://", 8) == 0) {
+    WiFiClientSecure secure;
+    secure.setCACert(WEBHOOK_CA_CERT);
+    secure.setHandshakeTimeout(5);
+    begun = http.begin(secure, WHATSAPP_WEBHOOK_URL);
+    if (begun) {
+      http.addHeader("Content-Type", "application/json");
+      http.POST(reinterpret_cast<uint8_t*>(body), std::strlen(body));
+    }
+    http.end();
+    return;
+  }
+  begun = http.begin(WHATSAPP_WEBHOOK_URL);
+  if (begun) {
+    http.addHeader("Content-Type", "application/json");
+    http.POST(reinterpret_cast<uint8_t*>(body), std::strlen(body));
+  }
   http.end();
 }
 
 static void PublishTelemetry() {
   if (!mqtt_client.connected()) return;
-  char payload[256];
+  char room[128], co2[24], temp[24], hum[24], pm25[24], pm10[24];
+  JsonEscape(ROOM_NAME, room, sizeof(room));
+  JsonNumber(last_reading.co2Ppm, 0, co2, sizeof(co2));
+  JsonNumber(last_reading.temperatureC, 1, temp, sizeof(temp));
+  JsonNumber(last_reading.relativeHumidityPct, 0, hum, sizeof(hum));
+  JsonNumber(last_reading.pm25UgM3, 0, pm25, sizeof(pm25));
+  JsonNumber(last_reading.pm10UgM3, 0, pm10, sizeof(pm10));
+  char payload[384];
   std::snprintf(
       payload, sizeof(payload),
-      "{\"ambiente\":\"%s\",\"co2_ppm\":%.0f,\"temperatura_c\":%.1f,"
-      "\"umidade_pct\":%.0f,\"pm25_ug_m3\":%.0f,\"pm10_ug_m3\":%.0f,"
+      "{\"ambiente\":\"%s\",\"co2_ppm\":%s,\"temperatura_c\":%s,"
+      "\"umidade_pct\":%s,\"pm25_ug_m3\":%s,\"pm10_ug_m3\":%s,"
       "\"veredito\":\"%s\",\"alertas_ativos\":%d}",
-      ROOM_NAME, last_reading.co2Ppm, last_reading.temperatureC,
-      last_reading.relativeHumidityPct, last_reading.pm25UgM3,
-      last_reading.pm10UgM3, OverallName(overallStatus(last_reading)),
-      alert_engine.activeCount());
+      room, co2, temp, hum, pm25, pm10,
+      OverallName(overallStatus(last_reading)), alert_engine.activeCount());
   mqtt_client.publish(kMqttTopicTelemetry, payload, true);
 }
 
 static void PublishAlert(const AlertTransition& transition) {
-  char text[256];
+  // Nome do ambiente sem quebra de linha: não injeta linha no alerta.
+  char room[96];
+  std::snprintf(room, sizeof(room), "%s", ROOM_NAME);
+  for (char* c = room; *c != '\0'; c += 1) {
+    if (*c == '\n' || *c == '\r') *c = ' ';
+  }
+  char text[320];
   std::snprintf(text, sizeof(text), "Ar Puro — %s: alerta %s (%s). CO2 %.0f ppm, PM2,5 %.0f ug/m3, umidade %.0f%%, %.1f C.",
-                ROOM_NAME, AlertKindName(transition.kind),
+                room, AlertKindName(transition.kind),
                 transition.opened ? "abriu" : "fechou", last_reading.co2Ppm,
                 last_reading.pm25UgM3, last_reading.relativeHumidityPct,
                 last_reading.temperatureC);
@@ -201,23 +349,36 @@ static void PublishAlert(const AlertTransition& transition) {
 }
 
 static void ConnectNetwork() {
+  // Máquina de estados com backoff: a rede nunca bloqueia a medição.
+  // Wi-Fi: uma tentativa a cada 30 s. MQTT: 15 s dobrando até 60 s,
+  // com timeout de socket curto.
   if (WIFI_SSID[0] == '\0') return;  // modo só local
+  const unsigned long now = millis();
   if (WiFi.status() != WL_CONNECTED) {
+    if (now < next_wifi_attempt_ms) return;
+    next_wifi_attempt_ms = now + 30000UL;
     WiFi.mode(WIFI_STA);
     WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-    return;  // não bloqueia o loop esperando a rede
+    return;
   }
-  if (!mqtt_client.connected()) {
-    mqtt_client.setServer(MQTT_BROKER, MQTT_PORT);
-    if (MQTT_USER[0] != '\0') {
-      mqtt_client.connect("ar-puro", MQTT_USER, MQTT_PASSWORD);
-    } else {
-      mqtt_client.connect("ar-puro");
-    }
+  if (!mqtt_config_ok || mqtt_client.connected()) return;
+  if (now < next_mqtt_attempt_ms) return;
+  mqtt_client.setServer(MQTT_BROKER, MQTT_PORT);
+  mqtt_client.setSocketTimeout(2);
+  const bool connected = MQTT_USER[0] != '\0'
+      ? mqtt_client.connect("ar-puro", MQTT_USER, MQTT_PASSWORD)
+      : mqtt_client.connect("ar-puro");
+  if (connected) {
+    mqtt_backoff_ms = 15000UL;
+  } else {
+    next_mqtt_attempt_ms = now + mqtt_backoff_ms;
+    if (mqtt_backoff_ms < 60000UL) mqtt_backoff_ms *= 2;
   }
 }
 
 void setup() {
+  Serial.begin(115200);
+  ValidateNetworkConfig();
   pinMode(kPinBuzzer, OUTPUT);
   pinMode(kPinLedGreen, OUTPUT);
   pinMode(kPinLedRed, OUTPUT);

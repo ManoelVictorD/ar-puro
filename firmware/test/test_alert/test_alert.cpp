@@ -84,6 +84,22 @@ void test_invalid_config_falls_back_to_safe_defaults() {
   TEST_ASSERT_EQUAL_INT(1, total);  // sustentação padrão de 15 min
 }
 
+void test_gap_does_not_credit_unobserved_time() {
+  AlertEngine engine(AlertConfig{15.0f, 10.0f, 0.1f, 5.0f});
+  AirReading high = base();
+  high.co2Ppm = 1500.0f;
+  AlertTransition out[7];
+  engine.ingest(base(), 0, out, 7);
+  TEST_ASSERT_EQUAL_INT(0, engine.ingest(high, 100, out, 7));
+  TEST_ASSERT_FALSE(engine.isActive(AlertKind::Co2Alto));
+  // Relógio para trás não reconta.
+  AlertEngine engine2(AlertConfig{15.0f, 10.0f, 0.1f, 5.0f});
+  engine2.ingest(high, 50, out, 7);
+  engine2.ingest(high, 40, out, 7);
+  TEST_ASSERT_EQUAL_INT(0, engine2.ingest(high, 55, out, 7));
+  TEST_ASSERT_FALSE(engine2.isActive(AlertKind::Co2Alto));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_short_deviation_does_not_alert);
@@ -91,5 +107,6 @@ int main(int, char**) {
   RUN_TEST(test_hysteresis_prevents_flapping);
   RUN_TEST(test_sensor_failure_alerts_immediately);
   RUN_TEST(test_invalid_config_falls_back_to_safe_defaults);
+  RUN_TEST(test_gap_does_not_credit_unobserved_time);
   return UNITY_END();
 }

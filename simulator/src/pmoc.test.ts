@@ -60,7 +60,8 @@ describe("complianceSummary", () => {
     expect(summary.pctSensorFailure).toBeCloseTo(0.99, 1);
     const co2 = summary.perParameter.find((p) => p.id === "co2");
     expect(co2?.pctOutOfReference).toBeCloseTo(20, 0);
-    expect(summary.pm25Mean24h).toBeCloseTo(10, 0);
+    expect(summary.pm25Mean24h).toBeNull(); // cobertura < 75% de 24 h
+    expect(summary.pmMean24hCoveragePct).toBeLessThan(75);
   });
 
   it("série vazia não inventa conformidade", () => {

@@ -6,8 +6,13 @@
 // framing é esta — o site nunca roda dentro de um iframe de terceiros.
 // Sem `frame-ancestors` na meta CSP (a diretiva só vale por header e
 // geraria mensagem no console).
-if (window.top !== null && window.top !== window.self) {
-  window.top.location.href = window.self.location.href;
+try {
+  if (window.top !== null && window.top !== window.self) {
+    window.top.location.href = window.self.location.href;
+  }
+} catch {
+  // Iframe sandbox pode bloquear a navegação do topo: sem erro no
+  // console (A39) — a página segue utilizável dentro do quadro.
 }
 
 import {
@@ -272,7 +277,7 @@ function generateReport(): string {
     readings,
     maintenance: maintenanceRecords(),
     reportDateIso: isoDaysFromToday(0),
-    periodLabel: `${daysSimulated} dia(s) de medição contínua simulada`,
+    periodLabel: `${Math.min(daysSimulated, 14)} dia(s) de medição contínua simulada (janela retida de até 14 dias)`,
   });
   return pmocReportMarkdown(report);
 }
@@ -333,6 +338,7 @@ function verdictText(status: string): { stamp: string; title: string; detail: st
 
 function render(): void {
   if (!app) return;
+  const focusedId = document.activeElement?.id || null;
   app.replaceChildren();
   const wrap = el("div", undefined, "wrap");
   app.appendChild(wrap);
@@ -781,6 +787,7 @@ function render(): void {
   footerLinks.appendChild(repoLink);
   footer.appendChild(footerLinks);
   wrap.appendChild(footer);
+  if (focusedId) document.getElementById(focusedId)?.focus({ preventScroll: true });
 }
 
 resetSimulation();

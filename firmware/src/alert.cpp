@@ -17,6 +17,11 @@ AlertEngine::AlertEngine(AlertConfig config) : config_(config) {
       config_.hysteresisFraction < 0.0f || config_.hysteresisFraction > 0.5f) {
     config_.hysteresisFraction = 0.1f;
   }
+  if (!std::isfinite(config_.expectedIntervalMinutes) ||
+      config_.expectedIntervalMinutes <= 0.0f ||
+      config_.expectedIntervalMinutes > 24.0f * 60.0f) {
+    config_.expectedIntervalMinutes = 5.0f;
+  }
 }
 
 bool AlertEngine::isActive(AlertKind kind) const {
@@ -34,8 +39,18 @@ int AlertEngine::activeCount() const {
 int AlertEngine::ingest(const AirReading& reading, float atMinute,
                         AlertTransition* out, int outCapacity) {
   if (!std::isfinite(atMinute)) return 0;
-  const float dt =
-      lastMinute_ < 0.0f ? 0.0f : (atMinute > lastMinute_ ? atMinute - lastMinute_ : 0.0f);
+  // Relógio não-monotônico: ignora sem mover lastMinute_.
+  if (lastMinute_ >= 0.0f && atMinute < lastMinute_) return 0;
+  const float rawDt = lastMinute_ < 0.0f ? 0.0f : atMinute - lastMinute_;
+  const float cap = 2.0f * config_.expectedIntervalMinutes;
+  const bool gap = rawDt > cap;
+  if (gap) {
+    for (Channel& channel : channels_) {
+      channel.deviatingMinutes = 0.0f;
+      channel.clearingMinutes = 0.0f;
+    }
+  }
+  const float dt = gap ? 0.0f : (rawDt < cap ? rawDt : cap);
   lastMinute_ = atMinute;
 
   const bool plausible = isPlausibleReading(reading);
