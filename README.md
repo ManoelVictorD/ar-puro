@@ -139,7 +139,7 @@ alertas em C++ puro, testado com as mesmas fronteiras.
 - Dependabot alerts + security updates, secret scanning + push
   protection, reporte privado de vulnerabilidades — ver
   [`SECURITY.md`](SECURITY.md) e [`THREAT-MODEL.md`](THREAT-MODEL.md).
-- **Canary token (A49):** tripwire de detecção — geração da URL pendente: o serviço canarytokens.org não respondeu à criação do token em 12/12/2026 (timeout, HTTP 000, 2 tentativas); a URL será plantada aqui assim que o serviço responder.
+- **Canary token (A49):** tripwire de detecção — geração da URL pendente: o serviço canarytokens.org não respondeu à criação do token em 12/12/2026 (timeout, HTTP 000, 3 tentativas de 90s/120s/280s); a URL será plantada aqui assim que o serviço responder.
 
 ## Licença
 

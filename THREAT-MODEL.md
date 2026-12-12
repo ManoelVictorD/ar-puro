@@ -43,7 +43,7 @@
 | A40 (contas do operador) | Conta do operador — fora do escopo do repo. |
 | A41 (SO/bibliotecas do sistema) | Estação/VM — sem aplicação automática (registrado na varredura 10/12; atualização pendente, sem ordem explícita). |
 | A48 (modelos de ML) | Não há modelo de ML. |
-| A49 (canary tokens) | PENDENTE (melhoria): canarytokens.org sem resposta na criação do token em 12/12/2026 (timeout HTTP 000, 2 tentativas de 90s/120s; página inicial responde HTTP 200). Gerar a URL e plantar no README na próxima passada. |
+| A49 (canary tokens) | PENDENTE (melhoria): canarytokens.org sem resposta na criação do token em 12/12/2026 (timeout HTTP 000/0 bytes, 3 tentativas de 90s/120s/280s; página inicial responde HTTP 200). Gerar a URL e plantar no README na próxima passada. |
 | A25 (SBOM) | PASSA: o CI gera SBOM CycloneDX (`npm sbom`) como artefato. Build reproduzível: não há artefato de release publicado (o firmware é compilado localmente por quem instala). |
 
 ## 4. Baseline item a item (verificação 12/12/2026)
