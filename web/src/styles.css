@@ -1,0 +1,511 @@
+/* Ar Puro — identidade visual própria.
+   Conceito: o laudo técnico impresso encontra a mata — papel quente,
+   tinta verde-mata, carimbo de veredito, linhas pautadas de formulário.
+   Nada de navy/teal/âmbar (Armadaine), nada de azul-oceano (agua-justa). */
+
+:root {
+  --papel: #f6f1e7;
+  --papel-claro: #fdfaf3;
+  --tinta: #173f2c;
+  --tinta-suave: #3d5c4b;
+  --folha: #2d6a4f;
+  --menta: #d8f3dc;
+  --menta-forte: #95d5b2;
+  --linha: #d9cfb8;
+  --terracota: #c1440e;
+  --terracota-fundo: #fbe9dd;
+  --ocre: #9a6b12;
+  --ocre-fundo: #f7ecd2;
+  --ok-fundo: #e2f2e4;
+  --sombra: 0 1px 2px rgba(23, 63, 44, 0.08), 0 8px 24px rgba(23, 63, 44, 0.08);
+  --raio: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 31px,
+      rgba(23, 63, 44, 0.045) 31px,
+      rgba(23, 63, 44, 0.045) 32px
+    ),
+    var(--papel);
+  color: var(--tinta);
+  font-family:
+    "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 20px 64px;
+}
+
+/* ---------- cabeçalho ---------- */
+header.topo {
+  padding: 40px 0 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.marca {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.marca .selo {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: var(--tinta);
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: var(--sombra);
+}
+
+.marca h1 {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  letter-spacing: -0.01em;
+}
+
+.marca p {
+  margin: 4px 0 0;
+  color: var(--tinta-suave);
+  max-width: 34rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  border: 1.5px solid var(--tinta);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--papel-claro);
+}
+
+.chip.destaque {
+  background: var(--tinta);
+  color: var(--menta);
+}
+
+/* ---------- carimbo de veredito ---------- */
+.veredito {
+  margin: 28px 0;
+  background: var(--papel-claro);
+  border: 1.5px solid var(--linha);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: 22px 26px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: center;
+}
+
+.carimbo {
+  border: 3px double currentColor;
+  border-radius: 10px;
+  padding: 10px 20px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+  flex: none;
+}
+
+.carimbo.conforme {
+  color: var(--folha);
+}
+.carimbo.atencao {
+  color: var(--ocre);
+}
+.carimbo.nao-conforme,
+.carimbo.falha {
+  color: var(--terracota);
+}
+
+.veredito .resumo {
+  flex: 1 1 320px;
+}
+
+.veredito .resumo h2 {
+  font-size: 1.35rem;
+  margin-bottom: 4px;
+}
+
+.veredito .resumo p {
+  margin: 0;
+  color: var(--tinta-suave);
+}
+
+.indice {
+  text-align: center;
+  flex: none;
+}
+
+.indice .numero {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.indice .rotulo {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--tinta-suave);
+}
+
+.barra-indice {
+  width: 150px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--menta);
+  margin: 8px auto 0;
+  overflow: hidden;
+}
+
+.barra-indice > div {
+  height: 100%;
+  background: var(--folha);
+  border-radius: 99px;
+  transition: width 0.4s ease;
+}
+
+/* ---------- cartões de parâmetro ---------- */
+.grade-parametros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 0 0 28px;
+}
+
+.parametro {
+  background: var(--papel-claro);
+  border: 1.5px solid var(--linha);
+  border-top: 5px solid var(--menta-forte);
+  border-radius: var(--raio);
+  padding: 16px 18px;
+  box-shadow: var(--sombra);
+}
+
+.parametro.atencao {
+  border-top-color: var(--ocre);
+}
+.parametro.fora,
+.parametro.falha {
+  border-top-color: var(--terracota);
+}
+
+.parametro .nome {
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tinta-suave);
+}
+
+.parametro .valor {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.7rem;
+  font-weight: 700;
+  margin: 2px 0;
+}
+
+.parametro .referencia {
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+}
+
+.parametro .estado {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--ok-fundo);
+  color: var(--folha);
+}
+
+.parametro.atencao .estado {
+  background: var(--ocre-fundo);
+  color: var(--ocre);
+}
+
+.parametro.fora .estado,
+.parametro.falha .estado {
+  background: var(--terracota-fundo);
+  color: var(--terracota);
+}
+
+.parametro .explicacao {
+  font-size: 0.86rem;
+  color: var(--tinta-suave);
+  margin: 10px 0 0;
+}
+
+/* ---------- seções e painéis ---------- */
+section.painel {
+  background: var(--papel-claro);
+  border: 1.5px solid var(--linha);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: 24px 26px;
+  margin: 0 0 24px;
+}
+
+section.painel > h2 {
+  font-size: 1.5rem;
+  margin-bottom: 6px;
+}
+
+section.painel > .intro {
+  color: var(--tinta-suave);
+  margin: 0 0 18px;
+  max-width: 62rem;
+}
+
+.duas-colunas {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 28px;
+}
+
+@media (max-width: 860px) {
+  .duas-colunas {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- controles ---------- */
+.controle {
+  margin-bottom: 18px;
+}
+
+.controle label {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: 0.92rem;
+  margin-bottom: 4px;
+}
+
+.controle label output {
+  font-family: Georgia, "Times New Roman", serif;
+  color: var(--folha);
+}
+
+.controle .ajuda {
+  font-size: 0.82rem;
+  color: var(--tinta-suave);
+  margin: 2px 0 0;
+}
+
+select,
+input[type="range"] {
+  width: 100%;
+}
+
+select {
+  padding: 10px 12px;
+  border: 1.5px solid var(--linha);
+  border-radius: 10px;
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+}
+
+input[type="range"] {
+  accent-color: var(--folha);
+  height: 28px;
+}
+
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+button {
+  font: inherit;
+  font-weight: 700;
+  border-radius: 10px;
+  border: 1.5px solid var(--tinta);
+  background: var(--tinta);
+  color: var(--menta);
+  padding: 10px 18px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--folha);
+}
+
+button.secundario {
+  background: transparent;
+  color: var(--tinta);
+}
+
+button.secundario:hover {
+  background: var(--menta);
+}
+
+canvas.chart {
+  width: 100%;
+  height: auto;
+  background: var(--papel);
+  border: 1.5px solid var(--linha);
+  border-radius: 10px;
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+  margin: 8px 0 18px;
+}
+
+.legenda .amostra {
+  display: inline-block;
+  width: 22px;
+  height: 4px;
+  border-radius: 2px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+.conta {
+  background: var(--menta);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 0.95rem;
+}
+
+.conta strong {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+/* ---------- tabelas ---------- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--linha);
+  vertical-align: top;
+}
+
+th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--tinta-suave);
+}
+
+.situacao {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.situacao.em-dia {
+  color: var(--folha);
+}
+.situacao.vence-em-breve {
+  color: var(--ocre);
+}
+.situacao.vencida,
+.situacao.nunca-executada {
+  color: var(--terracota);
+}
+
+/* ---------- alertas ---------- */
+ul.alertas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+ul.alertas li {
+  border-left: 5px solid var(--terracota);
+  background: var(--terracota-fundo);
+  border-radius: 0 10px 10px 0;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  font-size: 0.92rem;
+}
+
+ul.alertas li.fechou {
+  border-left-color: var(--folha);
+  background: var(--ok-fundo);
+}
+
+ul.alertas .quando {
+  font-weight: 700;
+  margin-right: 8px;
+}
+
+.sem-alertas {
+  color: var(--tinta-suave);
+}
+
+pre.relatorio {
+  background: var(--tinta);
+  color: var(--menta);
+  border-radius: 10px;
+  padding: 18px;
+  overflow: auto;
+  max-height: 480px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+footer {
+  border-top: 1.5px solid var(--linha);
+  padding-top: 20px;
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+
+footer a {
+  color: var(--folha);
+  font-weight: 600;
+}
