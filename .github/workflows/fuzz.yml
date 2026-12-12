@@ -1,0 +1,31 @@
+# A46 — fuzzing em CI: corrida dedicada do fuzz do simulador
+# (simulator/src/fuzz.test.ts), além do npm test do CI principal.
+name: fuzz
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 8 * * 0'
+permissions:
+  contents: read
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: simulator/package-lock.json
+      - name: Simulador — fuzz dedicado
+        working-directory: simulator
+        run: |
+          npm ci
+          npx vitest run src/fuzz.test.ts

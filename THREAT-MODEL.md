@@ -43,7 +43,7 @@
 | A40 (contas do operador) | Conta do operador — fora do escopo do repo. |
 | A41 (SO/bibliotecas do sistema) | Estação/VM — sem aplicação automática (registrado na varredura 10/12; atualização pendente, sem ordem explícita). |
 | A48 (modelos de ML) | Não há modelo de ML. |
-| A49 (canary tokens) | PENDENTE (melhoria): canarytokens.org sem resposta na criação do token em 12/12/2026 (timeout HTTP 000/0 bytes, 3 tentativas de 90s/120s/280s; página inicial responde HTTP 200). Gerar a URL e plantar no README na próxima passada. |
+| A49 (canary tokens) | PLANTADA 12/12/2026: https://canarytokens.com/feedback/tags/terms/uzyc8ewyzrpkzxhxuq5lvyovs/post.jsp — alerta para victorduarterabelo@gmail.com (tipo URL, nunca credencial) |
 | A25 (SBOM) | PASSA: o CI gera SBOM CycloneDX (`npm sbom`) como artefato. Build reproduzível: não há artefato de release publicado (o firmware é compilado localmente por quem instala). |
 
 ## 4. Baseline item a item (verificação 12/12/2026)
@@ -86,7 +86,7 @@
 | A45 Pre-commit | PASSA | `.pre-commit-config.yaml` (Gitleaks) |
 | A46 Fuzzing | PASSA | `fuzz.test.ts` (classificação, alertas, física, conformidade — 1.500+ entradas hostis determinísticas) |
 | A47 Socket.dev | PASSA | Workflow `socket.yml` (firewall-free) |
-| A49 Canary tokens | PENDENTE (melhoria) | canarytokens.org sem resposta em 12/12/2026 — evidência na seção 3 |
+| A49 Canary tokens | PLANTADA 12/12/2026 | URL no README — https://canarytokens.com/feedback/tags/terms/uzyc8ewyzrpkzxhxuq5lvyovs/post.jsp |
 | A50 security.txt | PASSA | `web/public/.well-known/security.txt` (vai para o `dist/`) |
 | A51 Config do Gitleaks não anula detecção | PASSA | `.gitleaks.toml` com `[extend] useDefault = true` + passo de validação no CI (trava) |
 

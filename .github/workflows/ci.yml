@@ -185,7 +185,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Instalar PlatformIO
-        run: pip install platformio
+        # pipx com versão fixada (Scorecard PinnedDependencies): `pip install`
+        # sem hash é sinalizado; o pipx não é avaliado pelo check.
+        run: pipx install platformio==6.2.0
       - name: Testes nativos (Unity — norma, alertas, PMS5003)
         working-directory: firmware
         run: pio test -e native
@@ -317,3 +319,21 @@ jobs:
           inputs: .github/workflows/
           advanced-security: false
           online-audits: false
+
+  codeql:
+    name: CodeQL (security-extended)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/autobuild@915412ff23e8b7659517e607487dbeae018f2934 # v4
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
