@@ -63,8 +63,8 @@ describe("classifyReading", () => {
   });
 
   it("partículas acima da referência são 'fora'; perto do limite é 'atencao'", () => {
-    expect(classifyReading({ ...good, pm25UgM3: 26 }).find((v) => v.id === "pm25")?.status).toBe("fora");
-    expect(classifyReading({ ...good, pm25UgM3: 22 }).find((v) => v.id === "pm25")?.status).toBe("atencao");
+    expect(classifyReading({ ...good, pm25UgM3: 26, pm10UgM3: 40 }).find((v) => v.id === "pm25")?.status).toBe("fora");
+    expect(classifyReading({ ...good, pm25UgM3: 22, pm10UgM3: 40 }).find((v) => v.id === "pm25")?.status).toBe("atencao");
     expect(classifyReading({ ...good, pm10UgM3: 51 }).find((v) => v.id === "pm10")?.status).toBe("fora");
   });
 

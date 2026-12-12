@@ -85,7 +85,15 @@ static WiFiClient wifi_client;
 static WiFiClientSecure wifi_client_secure;
 static PubSubClient mqtt_client(wifi_client);
 // Amostragem de 10 s: gap de rede/sensor maior que 20 s não credita tempo.
-static AlertEngine alert_engine(AlertConfig{15.0f, 10.0f, 0.1f, 10.0f / 60.0f});
+static AlertConfig MakeAlertConfig() {
+  AlertConfig config;
+  config.sustainMinutes = 15.0f;
+  config.clearMinutes = 10.0f;
+  config.hysteresisFraction = 0.1f;
+  config.expectedIntervalMinutes = 10.0f / 60.0f;
+  return config;
+}
+static AlertEngine alert_engine(MakeAlertConfig());
 static bool mqtt_config_ok = false;
 static bool webhook_config_ok = false;
 static unsigned long next_wifi_attempt_ms = 0;
