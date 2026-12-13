@@ -48,6 +48,7 @@ workflows:
     '.github/workflows/fuzz.yml':
         - 'actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09'
         - 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020'
+    '.github/workflows/uptime.yml': []
 dependencies:
     'actions/checkout@11d5960a326750d5838078e36cf38b85af677262':
         ref: 'v4.4.0'
@@ -184,4 +185,3 @@ dependencies:
         repo_id: 985558803
         uses:
             - 'github/codeql-action@33d7b85da1a04171e211befe2c739303b9a4c066'
-    '.github/workflows/uptime.yml': []
