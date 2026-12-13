@@ -146,6 +146,9 @@ export function escapeMarkdown(text: string): string {
     .replace(/[\r\n]+/g, " ")
     .replace(/\\/g, "\\\\")
     .replace(/\|/g, "\\|")
+    // Link/imagem/código (auditoria 13/12): nome livre não vira link
+    // clicável, imagem de rastreio nem trecho de código no .md baixado.
+    .replace(/([\[\]()!`])/g, "\\$1")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/&(?!(lt|gt);)/g, "&amp;")
