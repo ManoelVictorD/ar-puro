@@ -144,3 +144,6 @@ alertas em C++ puro, testado com as mesmas fronteiras.
 ## Licença
 
 MIT — ver [`LICENSE`](LICENSE). Feito por Manoel Victor Duarte.
+
+
+Matriz de camadas de testes (baseline A65): [docs/MATRIZ-TESTES.md](docs/MATRIZ-TESTES.md).
