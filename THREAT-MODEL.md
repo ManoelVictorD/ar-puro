@@ -202,3 +202,7 @@ superfície inexistente — probabilidade baixa nunca exclui ameaça.
 | 38 | Backup/ransomware/restore | N/A | superfície inexistente neste repo (backend/dados) — nunca por improbabilidade |
 | 39 | Log forjado/ausente | N/A | superfície inexistente neste repo (auth/backend) — nunca por improbabilidade |
 | 40 | Licença/acessibilidade/performance | aplicável | controles da baseline + evidência em CI (ver acima) |
+
+## Risco mDNS (15/12/2026)
+
+Host `.local` (mDNS) é aceito como LAN para texto claro no firmware: outro aparelho da rede pode reivindicar o nome e receber/forjar tráfego. Risco residual registrado; mitigação preferencial é broker/webhook por IP privado literal ou TLS com CA. GAP de restrição a IP literal — dono Pôti, prazo 2026-12-21.
