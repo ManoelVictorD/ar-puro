@@ -1,0 +1,33 @@
+# Mutação dirigida (elevação onda 12, 16/12/2026, piso A83): mutantes
+# nomeados nos módulos críticos têm que ser mortos pela suíte alvo
+# (break 100%). Semanal + manual. Actions pinadas por SHA (actions.lock).
+name: Mutação (dirigida)
+
+on:
+  schedule:
+    - cron: "47 5 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutacao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: simulator/package-lock.json
+      - run: npm ci
+        working-directory: simulator
+      - name: Mutação dirigida (break 100%)
+        run: node ../scripts/mutation-check.mjs
+        working-directory: simulator

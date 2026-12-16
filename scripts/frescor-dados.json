@@ -1,0 +1,14 @@
+{
+  "itens": [
+    {
+      "nome": "norma-ar-interior",
+      "fonte": "ABNT NBR 17037:2023; RDC ANVISA 886/2024 (simulator/src/standards.ts)",
+      "atualizado_em": "2026-12-16",
+      "validadeDias": 180,
+      "contemEm": {
+        "arquivo": "simulator/src/standards.ts",
+        "trecho": "NBR 17037:2023"
+      }
+    }
+  ]
+}

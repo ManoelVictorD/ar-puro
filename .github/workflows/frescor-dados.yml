@@ -1,0 +1,28 @@
+# Frescor de dados (elevação onda 12, 16/12/2026, piso A87): fonte/dado
+# com validade vencida falha mesmo sem push. Semanal + manual.
+# Actions pinadas por SHA (actions.lock).
+name: Frescor de dados
+
+on:
+  schedule:
+    - cron: "23 6 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frescor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.24.0
+      - name: Checar frescor (validade da fonte/dado)
+        run: node scripts/check-frescor.mjs
