@@ -509,3 +509,11 @@ footer a {
   color: var(--folha);
   font-weight: 600;
 }
+
+/* Personalidade onda 3 (16/12/2026): corrente de ar — direção própria, fora do esqueleto repetido. */
+body{background-image:radial-gradient(circle at 10px 10px,#0e749018 6px,transparent 7px);background-size:36px 24px}
+h1,h2{font-family:inherit;letter-spacing:-.02em}
+section,article,.card,.cartao{border-radius:20px}
+button,.botao{border-radius:20px}
+header{border-bottom:4px solid #0e7490}
+table{display:block;max-width:100%;overflow-x:auto}
