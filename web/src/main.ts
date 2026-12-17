@@ -795,6 +795,5 @@ function render(): void {
 
 resetSimulation();
 
-// Estado carregando (A95): inicialização concluída — remove o skeleton
-// inicial do HTML (sem ele, a tela nunca fica presa em "Carregando…").
+// Estado carregando (A95): remove o skeleton inicial após inicializar.
 document.querySelector('[data-estado="carregando"]')?.remove();
