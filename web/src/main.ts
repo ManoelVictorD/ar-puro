@@ -675,6 +675,7 @@ function render(): void {
   );
 
   const equipmentTable = el("table");
+  equipmentTable.tabIndex = 0;
   const equipmentHead = el("tr");
   for (const heading of ["TAG", "Tipo", "Ambiente", "Capacidade"]) {
     equipmentHead.appendChild(el("th", heading));
@@ -700,6 +701,7 @@ function render(): void {
   );
 
   const maintenanceTable = el("table");
+  maintenanceTable.tabIndex = 0;
   const maintenanceHead = el("tr");
   for (const heading of ["Atividade do plano", "Periodicidade", "Última execução", "Próxima", "Situação"]) {
     maintenanceHead.appendChild(el("th", heading));
@@ -752,6 +754,7 @@ function render(): void {
     ),
   );
   const normTable = el("table");
+  normTable.tabIndex = 0;
   const normHead = el("tr");
   for (const heading of ["Parâmetro", "Valor de referência", "O que indica"]) {
     normHead.appendChild(el("th", heading));
@@ -791,3 +794,7 @@ function render(): void {
 }
 
 resetSimulation();
+
+// Estado carregando (A95): inicialização concluída — remove o skeleton
+// inicial do HTML (sem ele, a tela nunca fica presa em "Carregando…").
+document.querySelector('[data-estado="carregando"]')?.remove();

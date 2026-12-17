@@ -14,7 +14,7 @@
   --linha: #d9cfb8;
   --terracota: #c1440e;
   --terracota-fundo: #fbe9dd;
-  --ocre: #9a6b12;
+  --ocre: #7c5508;
   --ocre-fundo: #f7ecd2;
   --ok-fundo: #e2f2e4;
   --sombra: 0 1px 2px rgba(23, 63, 44, 0.08), 0 8px 24px rgba(23, 63, 44, 0.08);
@@ -517,3 +517,10 @@ section,article,.card,.cartao{border-radius:20px}
 button,.botao{border-radius:20px}
 header{border-bottom:4px solid #0e7490}
 table{display:block;max-width:100%;overflow-x:auto}
+
+/* Estado carregando (A95): skeleton inicial sem layout shift, removido
+   pela inicialização; respeita prefers-reduced-motion. */
+.estado-carregando{display:flex;align-items:center;gap:.75rem;padding:1rem;font:inherit}
+.estado-carregando__skeleton{display:inline-block;width:7rem;height:1rem;border-radius:.35rem;background:currentColor;opacity:.18;animation:estado-carregando-pulso 1.2s ease-in-out infinite}
+@keyframes estado-carregando-pulso{50%{opacity:.38}}
+@media (prefers-reduced-motion:reduce){.estado-carregando__skeleton{animation:none}}

@@ -351,3 +351,33 @@ jobs:
           queries: security-extended
       - uses: github/codeql-action/autobuild@915412ff23e8b7659517e607487dbeae018f2934 # v4
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+
+  visual-qa:
+    name: QA visual (axe, visual-regression 3 viewports, console zero)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24.24.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Instalar dependências
+        run: npm ci --prefix web
+      - name: Confirmar Chrome pré-instalado no runner
+        run: |
+          command -v google-chrome || command -v chromium || command -v chromium-browser || { echo "Chrome/Chromium não encontrado no runner"; exit 1; }
+
+      - name: Build para o QA visual
+        run: npm run build --prefix web
+      - name: Estados da UI + antecipatórios (A95/A109)
+        run: node --test tests/estados-ui.test.mjs tests/antecipatorios.test.mjs
+      - name: Axe + screenshot desktop/tablet/mobile + console silencioso
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node scripts/visual-qa.mjs

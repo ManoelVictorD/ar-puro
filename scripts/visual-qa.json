@@ -1,0 +1,7 @@
+{
+  "dir": "web/dist",
+  "toolsDir": "web",
+  "entry": "index.html",
+  "maxDiffRatio": 0.02,
+  "nota": "baselines 1440/768/390 geradas 17/12/2026 com revisão visual; atualizar só com revisão registrada (--update-baseline)"
+}
