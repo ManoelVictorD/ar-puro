@@ -91,7 +91,7 @@ let falhas = 0;
 const maxDiffRatio = cfg.maxDiffRatio ?? 0.02;
 try {
   // Estado carregando: presente no HTML servido antes do JS rodar.
-  const htmlInicial = await (await fetch(url)).text();
+  const htmlInicial = readFileSync(join(dir, entry), "utf8"); // arquivo local, sem requisição de rede com dado de arquivo
   if (!htmlInicial.includes('data-estado="carregando"')) {
     console.error("estados-ui: HTML inicial sem estado carregando (data-estado)");
     falhas += 1;
