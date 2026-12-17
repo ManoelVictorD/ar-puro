@@ -45,3 +45,17 @@ Identidade visual própria: corrente de ar, verde-folha/ocre, carimbo CONFORME. 
 | A108 matriz de cobertura + cadeia referência→decisão→evidência | inserido agora (este arquivo) |
 | A109 testes antecipatórios (golden/combinatorial/metamórfico) | inserido agora |
 | A110 especialistas ESP-01–21 | inserido agora (este arquivo) |
+
+## Arsenal 17/12 — aplicação por tipo (29 referências, matriz A108)
+
+| Referência pertinente | Decisão neste repo | Evidência |
+|---|---|---|
+| style-dictionary/terrazzo | tokens CSS como fonte única da identidade (contrato DTCG como referência, sem trocar build sem medição) | tokens --* no CSS consumidos pela UI |
+| ubuwaits/beautiful-web-type | tipografia com prova visual | screenshot 1440/768/390 olhado, hierarquia tipográfica do domínio |
+| mocasus/unprompted | arquétipo nomeado + anti-slop | metáfora do domínio registrada acima, folha de contato comparada entre irmãos |
+| darkroomengineering/satus | estudar estrutura, nunca copiar identidade | identidade própria preservada |
+| frankxai/awesome-motion-design-agent-skills | motion com QA e reduced-motion | skeleton com prefers-reduced-motion; animações desligadas no screenshot |
+| tradingview/lightweight-charts | série temporal densa: manter SVG leve atual, canvas só se densidade exigir (medição) | gráficos atuais dentro do budget |
+| lvgl/lvgl | UI embarcada com identidade quando houver tela no ESP32 | firmware sem tela hoje: decisão registrada |
+
+N/A por superfície inexistente nomeada: shader/3D pesado, Kubernetes (kyverno), RAG/memória de agente, mapa geoespacial, tela embarcada, SSO multi-serviço e canvas editável onde o repo não tem essa superfície (ver linha do tipo na matriz 17/12). Watchlist sem licença (edge-ai-for-beginners, Qwen-SVG) não é referência aprovada e não foi usada.
