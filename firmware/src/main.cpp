@@ -38,6 +38,7 @@
 #include <cstring>
 
 #include "air.h"
+#include "mqtt_guard.h"
 #include "alert.h"
 #include "pms.h"
 
@@ -47,24 +48,30 @@
 #define WIFI_SSID ""
 #define WIFI_PASSWORD ""
 #define MQTT_BROKER "192.168.0.100"
-#define MQTT_PORT 1883
+#define MQTT_PORT 8883
 #define MQTT_USER ""
 #define MQTT_PASSWORD ""
-#define MQTT_USE_TLS 0
+#define MQTT_USE_TLS 1
 #define MQTT_CA_CERT ""
+#define MQTT_BENCH_PLAINTEXT_LOCAL 0
 #define WHATSAPP_WEBHOOK_URL ""
 #define WEBHOOK_CA_CERT ""
 #define ROOM_NAME "Sala 204"
 #define OUTDOOR_CO2_PPM 420
 #endif
 
-// secrets.h antigo (sem os campos de TLS) continua compilando: o padrão
-// é sem TLS, o que restringe broker/webhook à LAN.
+// secrets.h antigo (sem os campos novos) continua compilando, mas o
+// padrão é SEGURO: TLS ligado na 8883; sem CA/credencial o MQTT é
+// recusado (fail-closed) e o alerta local continua. Configuração antiga
+// em claro (1883 com credencial) também é recusada — ver secrets.h.example.
 #ifndef MQTT_USE_TLS
-#define MQTT_USE_TLS 0
+#define MQTT_USE_TLS 1
 #endif
 #ifndef MQTT_CA_CERT
 #define MQTT_CA_CERT ""
+#endif
+#ifndef MQTT_BENCH_PLAINTEXT_LOCAL
+#define MQTT_BENCH_PLAINTEXT_LOCAL 0
 #endif
 #ifndef WEBHOOK_CA_CERT
 #define WEBHOOK_CA_CERT ""
@@ -190,9 +197,11 @@ static void Beep(uint16_t freq_hz, uint16_t ms) {
   delay(ms + 80);
 }
 
-// ---- Rede segura: TLS com CA fixada ou só LAN, nunca texto claro remoto ----
-// Broker/webhook fora da LAN sem TLS é RECUSADO no boot (alerta local
-// continua): senha MQTT e texto do alerta não viajam em claro na internet.
+// ---- Rede segura: MQTT só TLS 8883 com CA + credencial (ESP-09) ----
+// Fail-closed: sem CA ou sem credencial por dispositivo, o MQTT é
+// recusado no boot (alerta local continua) — senha e telemetria de
+// ocupação nunca viajam em claro. Texto claro na 1883 só na bancada
+// local explícita, sem credencial e sem comando (mqtt_guard.h).
 static bool IsPrivateIpv4(const char* host) {
   unsigned int a = 0, b = 0, c = 0, d = 0;
   char tail = '\0';
@@ -225,19 +234,22 @@ static bool UrlHost(const char* url, char* out, std::size_t out_size) {
 }
 
 static bool ValidateNetworkConfig() {
-  bool ok = true;
-  if (MQTT_USE_TLS) {
-    if (MQTT_CA_CERT[0] == '\0') {
-      Serial.println("ar-puro: MQTT_USE_TLS sem MQTT_CA_CERT — MQTT recusado (sem setInsecure).");
-      ok = false;
-    } else {
-      wifi_client_secure.setCACert(MQTT_CA_CERT);
-      wifi_client_secure.setHandshakeTimeout(5);
-      mqtt_client.setClient(wifi_client_secure);
-    }
-  } else if (!IsLanHost(MQTT_BROKER)) {
-    Serial.println("ar-puro: broker MQTT remoto sem TLS — recusado. Use MQTT_USE_TLS=1 com CA ou broker na LAN.");
-    ok = false;
+  const arpuro::MqttTransport transport = arpuro::MqttTransportDecision(
+      MQTT_USE_TLS != 0, MQTT_BENCH_PLAINTEXT_LOCAL != 0,
+      MQTT_CA_CERT[0] != '\0', MQTT_USER[0] != '\0',
+      MQTT_PASSWORD[0] != '\0', IsLanHost(MQTT_BROKER), MQTT_PORT);
+  bool ok = MQTT_BROKER[0] != '\0' &&
+            transport != arpuro::MqttTransport::kRefused;
+  if (ok && transport == arpuro::MqttTransport::kTls) {
+    wifi_client_secure.setCACert(MQTT_CA_CERT);
+    wifi_client_secure.setHandshakeTimeout(5);
+    mqtt_client.setClient(wifi_client_secure);
+  }
+  if (ok && transport == arpuro::MqttTransport::kBenchPlaintext) {
+    Serial.println("ar-puro: BANCADA MQTT em texto claro (1883, sem credencial/comando) — modo inseguro, só para teste local.");
+  }
+  if (!ok && MQTT_BROKER[0] != '\0') {
+    Serial.println("ar-puro: MQTT recusado — padrão seguro é TLS 8883 com MQTT_CA_CERT e MQTT_USER/MQTT_PASSWORD por dispositivo (sem setInsecure).");
   }
   mqtt_config_ok = ok;
 

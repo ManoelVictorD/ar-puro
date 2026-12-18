@@ -18,8 +18,8 @@
 | Ator | Ataque | Controle |
 |---|---|---|
 | Curioso com acesso ao repo | Ler `secrets.h` no histórico | Não existe no repo (`.gitignore` + Gitleaks histórico completo + TruffleHog `--verify` + push protection) — A1/A42/A5 |
-| Atacante na rede do prédio | Farejar MQTT sem TLS e inferir ocupação | Broker local, nunca exposto na internet; telemetria sem dado pessoal (só nome do ambiente) — risco residual documentado |
-| Atacante na rede do prédio | Publicar telemetria falsa (sem auth no broker) | Broker com usuário/senha (ver `secrets.h.example`); em instalação definitiva, MQTT com ACL por ambiente — melhoria registrada |
+| Atacante na rede do prédio | Farejar MQTT e inferir ocupação | Padrão seguro ESP-09 (18/12/2026): MQTT só TLS 8883 com CA fixada + credencial por dispositivo, fail-closed sem CA/credencial; texto claro 1883 só na bancada local explícita, sem credencial e sem comando; telemetria sem dado pessoal (só nome do ambiente) |
+| Atacante na rede do prédio | Publicar telemetria falsa (sem auth no broker) | Credencial MQTT por dispositivo obrigatória no modo TLS (decisão pura `MqttTransportDecision` em `mqtt_guard.h`, testada); ACL por ambiente no broker continua recomendada (ver `secrets.h.example`) |
 | Responsável mal-intencionado | Adulterar a referência de CO₂ externo para "passar" no relatório | A referência é configuração declarada no relatório e no firmware; a fiscalização pode medir o externo na captação e conferir o delta — o relatório registra a base de cálculo |
 | Sensor morto/derivado | Medição falsa de conformidade | Fail-closed: sem leitura válida, estado FALHA e alerta imediato; calibração semestral no calendário do PMOC; % de falha registrado no relatório, nunca escondido — A10 |
 | Visitante do site | XSS via cenário/controles editáveis | Tudo por `textContent` (nunca `innerHTML` com dado variável); CSP restritiva; sem `eval`, sem dependência externa — A7/A10 |
@@ -101,20 +101,19 @@
 | Erro que vaza detalhe interno | A10 Mishandling of Exceptional Conditions |
 | Falha do sensor tratada como "conforme" | A10 (fail-closed: falha vira FALHA, nunca liberação) |
 | Log com credencial | A09 Security Logging and Alerting Failures |
-| MQTT sem TLS/autenticação fraca | A04 Cryptographic Failures (risco residual documentado) |
+| MQTT em texto claro | A04 Cryptographic Failures (recusado no boot; só bancada local explícita sem credencial/comando) |
 
 Nenhum caminho falha aberto (A10): erro em validação, em medição ou em
 classificação resulta em negação/rejeição — nunca em liberação.
 
 ## 6. Riscos residuais aceitos (com plano)
 
-1. **MQTT local sem TLS só na LAN.** Broker remoto sem TLS é recusado no
-   boot; MQTTS é suportado com `MQTT_USE_TLS=1` + CA fixada em
-   `MQTT_CA_CERT` (sem CA, recusa — nunca `setInsecure`). Webhook https
-   exige `WEBHOOK_CA_CERT`; http só para gateway na LAN. Risco residual:
-   dentro da LAN, telemetria sem TLS pode ser farejada por quem já está
-   na rede do prédio — mitigado por broker com usuário/senha + ACL por
-   ambiente em instalação definitiva.
+1. **Bancada MQTT em texto claro (opt-in).** O padrão é TLS 8883 com CA
+   + credencial (ESP-09, 18/12/2026). Quem ligar
+   `MQTT_BENCH_PLAINTEXT_LOCAL=1` para teste local expõe a telemetria em
+   claro na LAN — por isso o modo exige broker local, proíbe credencial
+   real e comando, e nunca deve ir para instalação. Webhook https exige
+   `WEBHOOK_CA_CERT`; http só para gateway na LAN.
 2. **Sensor de baixo custo com erro declarado.** SCD41 ±(40 ppm + 5%) e
    PMS5003 ±10 µg/m³ servem para controle contínuo e alerta, não para
    substituir a análise laboratorial do PMOC. Plano: calibração
@@ -205,4 +204,4 @@ superfície inexistente — probabilidade baixa nunca exclui ameaça.
 
 ## Risco mDNS (15/12/2026)
 
-Host `.local` (mDNS) é aceito como LAN para texto claro no firmware: outro aparelho da rede pode reivindicar o nome e receber/forjar tráfego. Risco residual registrado; mitigação preferencial é broker/webhook por IP privado literal ou TLS com CA. GAP de restrição a IP literal — dono Pôti, prazo 2026-12-21.
+Host `.local` (mDNS) só conta como LAN para a bancada explícita em texto claro e para o webhook http local — no modo padrão o MQTT é TLS 8883 com CA, então outro aparelho reivindicar o nome não recebe credencial nem telemetria (o handshake falha). Risco residual da bancada registrado; mitigação preferencial é broker/webhook por IP privado literal. GAP de restrição a IP literal — dono Pôti, prazo 2026-12-21.
