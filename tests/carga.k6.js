@@ -1,3 +1,4 @@
+/* global __ENV */
 // Carga p95 (ESP-15): k6 run tests/carga.k6.js com BASE_URL do servico.
 // Limiar reprova: p95 < 500ms e erro < 1%.
 import http from 'k6/http';
