@@ -7,6 +7,9 @@ on:
   schedule:
     - cron: "47 5 * * 2"
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -26,7 +29,7 @@ jobs:
           node-version: 24.24.0
           cache: npm
           cache-dependency-path: simulator/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
         working-directory: simulator
       - name: Mutação dirigida (break 100%)
         run: node ../scripts/mutation-check.mjs
