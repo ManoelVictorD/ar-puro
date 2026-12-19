@@ -21,6 +21,10 @@ inventário, calendário de manutenção com vencidos e recomendações.
 
 **Demonstração (sem hardware):** https://manoelvictord.github.io/ar-puro/
 
+## Captura de tela
+
+![Captura de tela da interface do projeto](tests/visual-regression/baseline-desktop.png)
+
 ## O que ele faz
 
 - **Mede o ar de verdade** — CO₂, temperatura e umidade (SCD41) e
