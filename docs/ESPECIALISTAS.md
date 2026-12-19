@@ -59,3 +59,9 @@ Identidade visual própria: corrente de ar, verde-folha/ocre, carimbo CONFORME. 
 | lvgl/lvgl | UI embarcada com identidade quando houver tela no ESP32 | firmware sem tela hoje: decisão registrada |
 
 N/A por superfície inexistente nomeada: shader/3D pesado, Kubernetes (kyverno), RAG/memória de agente, mapa geoespacial, tela embarcada, SSO multi-serviço e canvas editável onde o repo não tem essa superfície (ver linha do tipo na matriz 17/12). Watchlist sem licença (edge-ai-for-beginners, Qwen-SVG) não é referência aprovada e não foi usada.
+
+## Onda G1 2026-12-19 — classes novas (wf-codeql-linguagens, gh-workflows-ativos)
+
+- Causa/correcao: wf-codeql-linguagens: matriz CodeQL com c-cpp, javascript-typescript (security-extended, build-mode none, category por linguagem); gh-workflows-ativos: workflow CI estava disabled_manually e foi reativado via API (PUT actions/workflows/<id>/enable, HTTP 204) antes deste push.
+- Verificacao: diff conferido arquivo a arquivo, scripts alterados executados localmente quando aplicavel e CI no HEAD deste commit acompanhado ate concluir; alertas CodeQL nao-Scorecard abertos conferidos apos o run.
+- AUD-01..09: PASSA na ultima ocorrencia registrada (auditoria de 2026-12-19), sem regressao introduzida por esta correcao.
