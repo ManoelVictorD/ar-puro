@@ -32,6 +32,7 @@
 #include <WiFiClient.h>
 #include <WiFiClientSecure.h>
 #include <Wire.h>
+#include <esp_task_wdt.h>
 
 #include <cmath>
 #include <cstdio>
@@ -84,6 +85,7 @@ static constexpr uint8_t kPinPmsRx = 16;
 
 static constexpr const char* kMqttTopicTelemetry = "ar-puro/telemetria";
 static constexpr const char* kMqttTopicAlert = "ar-puro/alerta";
+static constexpr const char* kMqttTopicStatus = "ar-puro/status";
 static constexpr unsigned long kSampleIntervalMs = 10UL * 1000UL;
 static constexpr unsigned long kTelemetryIntervalMs = 60UL * 1000UL;
 static constexpr unsigned long kBuzzerRepeatMs = 60UL * 1000UL;
@@ -385,10 +387,16 @@ static void ConnectNetwork() {
   if (now < next_mqtt_attempt_ms) return;
   mqtt_client.setServer(MQTT_BROKER, MQTT_PORT);
   mqtt_client.setSocketTimeout(2);
+  // LWT (ESP-09): queda do aparelho vira "offline" retido no broker;
+  // ao conectar, "online" retido substitui. Sem isso o painel mostra
+  // telemetria velha como se o sensor estivesse vivo.
   const bool connected = MQTT_USER[0] != '\0'
-      ? mqtt_client.connect("ar-puro", MQTT_USER, MQTT_PASSWORD)
-      : mqtt_client.connect("ar-puro");
+      ? mqtt_client.connect("ar-puro", MQTT_USER, MQTT_PASSWORD,
+                            kMqttTopicStatus, 1, true, "offline")
+      : mqtt_client.connect("ar-puro", kMqttTopicStatus, 1, true,
+                            "offline");
   if (connected) {
+    mqtt_client.publish(kMqttTopicStatus, "online", true);
     mqtt_backoff_ms = 15000UL;
   } else {
     next_mqtt_attempt_ms = now + mqtt_backoff_ms;
@@ -398,6 +406,10 @@ static void ConnectNetwork() {
 
 void setup() {
   Serial.begin(115200);
+  // Watchdog de tarefa (ESP-09): loop travado por mais de 30 s reinicia
+  // o aparelho em vez de congelar o alerta local em silencio.
+  esp_task_wdt_init(30, true);
+  esp_task_wdt_add(nullptr);
   ValidateNetworkConfig();
   pinMode(kPinBuzzer, OUTPUT);
   pinMode(kPinLedGreen, OUTPUT);
@@ -415,6 +427,7 @@ void setup() {
 }
 
 void loop() {
+  esp_task_wdt_reset();
   const unsigned long now = millis();
 
   // PMS5003: fluxo contínuo de quadros; guarda o último válido.
