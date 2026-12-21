@@ -21,7 +21,7 @@ Identidade visual própria: corrente de ar, verde-folha/ocre, carimbo CONFORME. 
 | ESP-06 Dados/BI | PASSA | frescor e qualidade de dados | decisão aplicada ao domínio (qualidade do ar interior/PMOC ABNT NBR 17037); evidência: fonte/data exibidas + workflow de frescor quando há dados |
 | ESP-07 Mobile | N/A | touch/offline PWA (arsenal PWA/Web) | N/A por superfície inexistente: sem app mobile/PWA instalável |
 | ESP-08 Desktop | N/A | empacotamento Electron | N/A por superfície inexistente: sem app desktop |
-| ESP-09 IoT/embarcado | PASSA | firmware/HIL e simulador sem hardware | decisão aplicada ao domínio (qualidade do ar interior/PMOC ABNT NBR 17037); evidência: simulador + testes de firmware quando presente |
+| ESP-09 IoT/embarcado | PARCIAL | firmware/HIL e simulador sem hardware | decisão aplicada ao domínio (qualidade do ar interior/PMOC ABNT NBR 17037); evidência: simulador + testes de firmware quando presente |
 | ESP-10 Cloud/DevOps/SRE | PASSA | CI/CD custo zero, actions pinadas por SHA | decisão aplicada ao domínio (qualidade do ar interior/PMOC ABNT NBR 17037); evidência: workflows + actions.lock |
 | ESP-11 Segurança ofensiva | PASSA | adversarial/abuse cases (OWASP) | decisão aplicada ao domínio (qualidade do ar interior/PMOC ABNT NBR 17037); evidência: testes adversariais/fuzz no CI |
 | ESP-12 Segurança defensiva/AppSec | PASSA | SAST/DAST/SCA/secret-scan (arsenal §4) | decisão aplicada ao domínio (qualidade do ar interior/PMOC ABNT NBR 17037); evidência: CodeQL/ZAP/gitleaks/trivy/socket no CI |
@@ -94,3 +94,7 @@ Abertos nomeados, sem fingir bancada que nao existe:
   liberando comando ou segredo somente apos a atestacao.
 - HIL e bancada real: aberto. Os testes desta passada sao de host
   (Unity nativo no CI); nenhum aparelho fisico foi exercitado.
+
+## Correção de rótulo em 2026-12-21 (verificação cética independente)
+
+O veredito ESP-09 sai de PASSA para PARCIAL. Aplicados e testados em host: watchdog, LWT onde há MQTT, lógica de anti-rollback (hoje só detecção e registro na partida, sem recusar a instalação) e protocolo de atestação de software (sem verificador em produção liberando comando ou segredo). Abertos de núcleo nomeados: OTA assinado A/B com verificação no aparelho, secure boot em hardware (eFuse e flash encryption em aparelho real), raiz de atestação em hardware onde aplicável (elemento seguro ou eFuse com chave não extraível) e HIL/bancada real com aparelho físico exercitado. Dono: passadas ESP-09 dos especialistas; prazo de revisão: 2026-12-28, com o que depender de aparelho físico reavaliado e registrado nessa data. Nenhum código foi alterado nesta correção, só o rótulo honesto.
