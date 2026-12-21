@@ -26,6 +26,8 @@
 //   PMS5003 TX -> GPIO 16 (UART2 RX, 5 V no sensor, nível lógico 3,3 V)
 //   Buzzer -> GPIO 25 | LED verde -> GPIO 2 | LED vermelho -> GPIO 4
 #include <Arduino.h>
+#include <Preferences.h>
+#include "esp09_guard.h"
 #include <HTTPClient.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
@@ -404,7 +406,34 @@ static void ConnectNetwork() {
   }
 }
 
+// ESP-09 (2026-12-21): sequencia monotonica de versao persistida em
+// NVS (anti-rollback). Downgrade detectado na partida fica registrado
+// e sinalizado; a recusa na instalacao exige OTA assinado A/B e
+// secure boot em hardware, aberto nomeado em docs/ESPECIALISTAS.md.
+// O alerta local nunca e desligado por isto: aparelho de seguranca
+// mudo e pior que aparelho em versao antiga sinalizada.
+static constexpr uint32_t kFirmwareSeqEsp09 = 1;
+static bool g_downgrade_detectado_esp09 = false;
+static void VerificarAntiRollbackEsp09() {
+  Preferences prefs_esp09;
+  prefs_esp09.begin("esp09", false);
+  const uint32_t persistida = prefs_esp09.getUInt("fw_seq", 0);
+  if (arpuro::DecidirVersao(kFirmwareSeqEsp09, persistida) ==
+      arpuro::DecisaoVersao::kDowngradeRecusado) {
+    g_downgrade_detectado_esp09 = true;
+    Serial.println("ESP-09: downgrade recusado, sequencia persistida maior");
+  } else if (kFirmwareSeqEsp09 > persistida) {
+    prefs_esp09.putUInt("fw_seq", arpuro::SequenciaPersistidaApos(
+                                     kFirmwareSeqEsp09, persistida));
+  }
+  prefs_esp09.end();
+  Serial.printf("ESP-09: sequencia %u, downgrade detectado: %s\n",
+                static_cast<unsigned>(kFirmwareSeqEsp09),
+                g_downgrade_detectado_esp09 ? "sim" : "nao");
+}
+
 void setup() {
+  VerificarAntiRollbackEsp09();
   Serial.begin(115200);
   // Watchdog de tarefa (ESP-09): loop travado por mais de 30 s reinicia
   // o aparelho em vez de congelar o alerta local em silencio.

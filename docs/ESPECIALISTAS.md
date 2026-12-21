@@ -65,3 +65,32 @@ N/A por superfície inexistente nomeada: shader/3D pesado, Kubernetes (kyverno),
 - Causa/correcao: wf-codeql-linguagens: matriz CodeQL com c-cpp, javascript-typescript (security-extended, build-mode none, category por linguagem); gh-workflows-ativos: workflow CI estava disabled_manually e foi reativado via API (PUT actions/workflows/<id>/enable, HTTP 204) antes deste push.
 - Verificacao: diff conferido arquivo a arquivo, scripts alterados executados localmente quando aplicavel e CI no HEAD deste commit acompanhado ate concluir; alertas CodeQL nao-Scorecard abertos conferidos apos o run.
 - AUD-01..09: PASSA na ultima ocorrencia registrada (auditoria de 2026-12-19), sem regressao introduzida por esta correcao.
+
+## ESP-09 2026-12-21 13:30 (frente E, IoT e embarcados)
+
+Estado conferido no HEAD remoto antes desta passada e corrigido no
+codigo, nao so neste documento:
+
+| Item | Estado |
+|---|---|
+| Watchdog no firmware | ja existente no codigo (30 s, reset no loop) |
+| LWT (Last Will) | MQTT com LWT retido QoS 1 ja existente |
+| Anti-rollback | aplicado: sequencia monotonica de versao (kFirmwareSeqEsp09) persistida em NVS no namespace esp09, downgrade recusado e upgrade aceito na logica pura firmware/src/esp09_guard.h, com teste firmware/test/test_esp09 (downgrade recusado, upgrade e mesma sequencia aceitos, sequencia persistida nunca recua) |
+| Atestacao remota (RFC 9334, A159) | N/A justificado: sem comando de entrada, publica telemetria e alerta, nao recebe comando nem segredo remoto |
+
+Abertos nomeados, sem fingir bancada que nao existe:
+
+- OTA assinado A/B: aberto. Falta particao A/B, imagem assinada com
+  verificacao no aparelho e bancada para provar troca e retorno. Sem
+  isso, a recusa de downgrade vale na logica e na deteccao da partida
+  (sequencia persistida maior sinaliza e registra), nao na instalacao.
+- Secure boot em hardware: aberto. Falta gravar efuse de secure boot
+  e flash encryption em aparelho real e provar a partida recusando
+  imagem nao assinada. Nenhuma evidencia de bancada ou efuse existe
+  hoje neste repo.
+- Atestacao com raiz de confianca em hardware: aberto onde aplicavel.
+  A chave do aparelho e a medicao hoje sao de software; falta elemento
+  seguro ou efuse com chave nao extraivel e verificador em producao
+  liberando comando ou segredo somente apos a atestacao.
+- HIL e bancada real: aberto. Os testes desta passada sao de host
+  (Unity nativo no CI); nenhum aparelho fisico foi exercitado.
