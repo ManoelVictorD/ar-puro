@@ -1,7 +1,7 @@
 {
   "description": "Simulador do ar-puro: qualidade do ar interior (ABNT NBR 17037:2023), física do ambiente climatizado, sensores SCD41/PMS5003 simulados e relatório PMOC (Lei 13.589/2018).",
   "devDependencies": {
-    "@types/node": "24.19.4",
+    "@types/node": "26.6.12",
     "@vitest/coverage-v8": "4.1.12",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
