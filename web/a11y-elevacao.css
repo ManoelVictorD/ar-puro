@@ -2,3 +2,30 @@
 .skip-link{position:absolute;left:-9999px;top:0;padding:.6rem 1rem;background:#111827;color:#fff;z-index:9999}
 .skip-link:focus{left:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Cores forçadas do sistema (ESP-16): no modo de cores forçadas do
+   Windows e afins, a paleta própria sai e entram as cores do sistema.
+   Foco e estado nunca dependem só de cor ou de sombra: foco com
+   contorno Highlight, estado com borda e texto já presentes. */
+@media (forced-colors: active) {
+  body { background: Canvas; color: CanvasText; }
+  a { color: LinkText; }
+  button, input, select, textarea, summary {
+    background: ButtonFace; color: ButtonText;
+    border: 1px solid ButtonText; box-shadow: none;
+  }
+  :focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+  .skip-link { background: Canvas; color: LinkText; border: 1px solid CanvasText; }
+  ::selection { background: Highlight; color: HighlightText; }
+  .chip, .marca .selo { border: 1px solid CanvasText; color: CanvasText; }
+  .chip.destaque { border: 2px solid Highlight; font-weight: bold; }
+  .carimbo { border: 2px solid CanvasText; box-shadow: none; }
+  .carimbo.conforme { border-style: solid; }
+  .carimbo.atencao { border-style: dashed; }
+  .carimbo.falha { border-style: double; font-weight: bold; }
+  .parametro { border: 1px solid CanvasText; }
+  .parametro.atencao .estado { text-decoration: underline dashed; }
+  .parametro.falha .estado { text-decoration: underline double; font-weight: bold; }
+  .barra-indice { border: 1px solid CanvasText; }
+  .barra-indice > div { background: Highlight; }
+}
