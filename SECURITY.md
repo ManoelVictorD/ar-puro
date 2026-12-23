@@ -1,5 +1,13 @@
 # Política de Segurança — ar-puro
 
+## Versões suportadas
+
+| Versão | Suporte |
+|---|---|
+| `main` (sem release numerada; CHANGELOG em Não publicado) | Sim, correções de segurança |
+| cópias antigas fora da `main` | Não |
+
+
 ## Como reportar uma vulnerabilidade
 
 **Não abra uma issue pública** com detalhes da falha. Envie um e-mail
