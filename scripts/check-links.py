@@ -172,7 +172,16 @@ def conferir_externo(url: str, timeout: float, tentativas: int):
                 else {"User-Agent": "check-links/1.0 (integridade de links)"},
             )
             try:
-                with urllib.request.urlopen(pedido, timeout=timeout) as resp:  # noqa: S310
+                # Abridor restrito: só handlers HTTP/HTTPS existem, então
+                # file:// e qualquer outro esquema são impossíveis por
+                # construção, além da allowlist e da guarda SSRF acima.
+                abridor = urllib.request.OpenerDirector()
+                abridor.add_handler(urllib.request.HTTPHandler())
+                abridor.add_handler(urllib.request.HTTPSHandler())
+                abridor.add_handler(urllib.request.HTTPRedirectHandler())
+                abridor.add_handler(urllib.request.HTTPDefaultErrorHandler())
+                abridor.add_handler(urllib.request.HTTPErrorProcessor())
+                with abridor.open(pedido, timeout=timeout) as resp:
                     return "ok", f"HTTP {resp.status} na tentativa {numero}"
             except urllib.error.HTTPError as erro:
                 ultimo = f"HTTP {erro.code} na tentativa {numero}"
