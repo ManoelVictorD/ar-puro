@@ -129,6 +129,8 @@ try {
     if (overflow > 1) falhas += 1;
 
     const shot = await page.screenshot({ type: "png", animations: "disabled" });
+    mkdirSync(join(raiz, "qa-visual-actual"), { recursive: true });
+    writeFileSync(join(raiz, "qa-visual-actual", `${vp.nome}.png`), shot);
     const baselinePath = join(raiz, "tests", "visual-regression", `baseline-${vp.nome}.png`);
     if (args.includes("--update-baseline")) {
       mkdirSync(dirname(baselinePath), { recursive: true });
