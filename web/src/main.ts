@@ -230,7 +230,7 @@ function drawLineChart(canvas: HTMLCanvasElement, series: Series[], unit: string
     ctx.stroke();
   }
   ctx.fillStyle = "#3d5c4b";
-  ctx.fillText("últimas 24 h simuladas (5 em 5 min, ocupação 8h–18h)", padLeft, height - 8);
+  ctx.fillText("últimas 24 h simuladas (5 em 5 min, ocupação 8h a 18h)", padLeft, height - 8);
 }
 
 function lastDayReadings(): TimedReading[] {
@@ -271,8 +271,8 @@ function maintenanceRecords(): MaintenanceRecord[] {
 function generateReport(): string {
   const report = buildPmocReport({
     establishment: "Escola Horizonte (ambiente de demonstração)",
-    address: "Endereço do estabelecimento — preencher no PMOC oficial",
-    responsibleTechnician: "Responsável técnico habilitado — nome e registro profissional",
+    address: "Endereço do estabelecimento, preencher no PMOC oficial",
+    responsibleTechnician: "Responsável técnico habilitado, nome e registro profissional",
     equipment: EQUIPMENT,
     readings,
     maintenance: maintenanceRecords(),
@@ -324,7 +324,7 @@ function verdictText(status: string): { stamp: string; title: string; detail: st
         stamp: "Não conforme",
         title: "Ar fora dos padrões da NBR 17037:2023",
         detail:
-          "Pelo menos um parâmetro estourou a referência da norma. Veja o cartão em destaque e a recomendação correspondente — é exatamente o que a fiscalização do PMOC procura.",
+          "Pelo menos um parâmetro estourou a referência da norma. Veja o cartão em destaque e a recomendação correspondente, é exatamente o que a fiscalização do PMOC procura.",
       };
     default:
       return {
@@ -372,7 +372,7 @@ function render(): void {
   brand.appendChild(brandText);
   header.appendChild(brand);
   const chips = el("div", undefined, "chips");
-  chips.appendChild(el("span", "Lei 13.589/2018 — PMOC obrigatório", "chip destaque"));
+  chips.appendChild(el("span", "Lei 13.589/2018, PMOC obrigatório", "chip destaque"));
   chips.appendChild(el("span", "ABNT NBR 17037:2023", "chip"));
   chips.appendChild(el("span", "Simulador sem hardware", "chip"));
   chips.appendChild(el("span", "Firmware ESP32 incluído", "chip"));
@@ -389,7 +389,7 @@ function render(): void {
   const verdictBox = el("div", undefined, "veredito");
   verdictBox.appendChild(el("div", text.stamp, `carimbo ${overall}`));
   const summary = el("div", undefined, "resumo");
-  summary.appendChild(el("h2", `${roomName} — ${text.title}`));
+  summary.appendChild(el("h2", `${roomName}, ${text.title}`));
   summary.appendChild(el("p", text.detail));
   summary.appendChild(
     el(
@@ -400,7 +400,7 @@ function render(): void {
   verdictBox.appendChild(summary);
   const indexBox = el("div", undefined, "indice");
   indexBox.appendChild(el("div", String(index), "numero"));
-  indexBox.appendChild(el("div", "índice do ar (0–100)", "rotulo"));
+  indexBox.appendChild(el("div", "índice do ar (0 a 100)", "rotulo"));
   const bar = el("div", undefined, "barra-indice");
   const barFill = el("div");
   barFill.style.width = `${index}%`;
@@ -436,7 +436,7 @@ function render(): void {
   simulatorSection.appendChild(
     el(
       "p",
-      "A mesma física (balanço de massa de CO₂ e partículas) e os mesmos sensores simulados (SCD41 + PMS5003) que o firmware ESP32 usa no ambiente real. Mude a ocupação, a renovação e o filtro e veja o veredito mudar — é assim que se descobre, antes da fiscalização, que a sala de aula sem captação de ar externo não passa.",
+      "A mesma física (balanço de massa de CO₂ e partículas) e os mesmos sensores simulados (SCD41 + PMS5003) que o firmware ESP32 usa no ambiente real. Mude a ocupação, a renovação e o filtro e veja o veredito mudar, é assim que se descobre, antes da fiscalização, que a sala de aula sem captação de ar externo não passa.",
       "intro",
     ),
   );
@@ -547,7 +547,7 @@ function render(): void {
     0.5,
     config.setpointC,
     (v) => `${fmt(v, 1)} °C`,
-    "A faixa da norma é 21–26 °C. Setpoint fora dela reprova sozinho.",
+    "A faixa da norma é 21 a 26 °C. Setpoint fora dela reprova sozinho.",
     (v) => {
       config = { ...config, setpointC: v };
     },
@@ -609,8 +609,8 @@ function render(): void {
   charts.appendChild(pmChart);
   const legend2 = el("div", undefined, "legenda");
   legend2.append(
-    legendItem("#9a6b12", "PM2,5 (µg/m³) — referência 25 (média 24 h)"),
-    legendItem("#3d5c4b", "PM10 (µg/m³) — referência 50 (média 24 h)"),
+    legendItem("#9a6b12", "PM2,5 (µg/m³), referência 25 (média 24 h)"),
+    legendItem("#3d5c4b", "PM10 (µg/m³), referência 50 (média 24 h)"),
   );
   charts.appendChild(legend2);
   columns.appendChild(charts);
@@ -669,7 +669,7 @@ function render(): void {
   pmocSection.appendChild(
     el(
       "p",
-      "O PMOC (Lei 13.589/2018) não é só o documento assinado uma vez: é manutenção, operação e controle contínuos. Abaixo, o inventário de exemplo, o calendário de manutenção com vencimentos e o relatório gerado das leituras simuladas — conformidade por parâmetro no período, médias de 24 h de partículas e recomendações derivadas dos desvios.",
+      "O PMOC (Lei 13.589/2018) não é só o documento assinado uma vez: é manutenção, operação e controle contínuos. Abaixo, o inventário de exemplo, o calendário de manutenção com vencimentos e o relatório gerado das leituras simuladas, conformidade por parâmetro no período, médias de 24 h de partículas e recomendações derivadas dos desvios.",
       "intro",
     ),
   );
@@ -720,8 +720,8 @@ function render(): void {
     row.append(
       el("td", item.activity.label),
       el("td", `${item.activity.intervalDays} dias`),
-      el("td", item.lastDoneIso ?? "—"),
-      el("td", item.nextDueIso ?? "—"),
+      el("td", item.lastDoneIso ?? "-"),
+      el("td", item.nextDueIso ?? "-"),
       el("td", situation, `situacao ${item.status}`),
     );
     maintenanceTable.appendChild(row);
