@@ -124,3 +124,30 @@ prova, não como pendência de software.
 
 - ESP-18 Documentação e DX: PASSA nesta passada. Criado `llms.txt` na raiz com título, resumo coerente com o README e links só para arquivos existentes, conferidos um a um. Índice Diátaxis em `docs/DOCUMENTACAO.md` separando tutorial, guia de tarefa, referência e explicação sobre os documentos que existem, com modo ausente registrado quando for o caso, sem conteúdo inventado.
 - ESP-19 Release e supply chain: PASSA nesta passada no recorte conferido. `SECURITY.md` ganhou tabela de versões suportadas verdadeira para a versão real do repo (sem release numerada, CHANGELOG em Não publicado), preservado o canal de reporte já existente. CHANGELOG conferido contra essa versão. Sem docs/RELEASE.md próprio até esta data: lacuna registrada, nenhum guia inventado.
+
+## ESP-15 a ESP-21 (2026-12-26)
+
+- ESP-15 N/A: o painel em `web/index.html` desenha as séries de CO2 e
+  material particulado em canvas e SVG; não existe foto nem imagem
+  raster de conteúdo para oferecer em larguras diferentes via `srcset`.
+- ESP-16 PASSA: título único e descritivo da página do painel, ligando
+  qualidade do ar interior e PMOC. Vista única, sem roteamento que troque
+  de tela e exija título novo.
+- ESP-17 PASSA: varredura no firmware, no simulador, no painel e nos
+  scripts. As capturas só com comentário são queda para o Chrome do
+  sistema quando o cache não existe e o quadro embutido que não pode
+  navegar o topo, ambas justificadas no lugar. No motor de alertas, erro
+  de configuração fora da faixa lança exceção nomeada, não é engolido.
+- ESP-18 PASSA, criado nesta passada: `.env.example` documenta
+  `ESP09_OTA_ECDSA_KEY`, obrigatória só para assinar o pacote OTA e vazia
+  no exemplo, mais as variáveis opcionais de ferramenta de QA. A chave
+  real continua fora do repositório.
+- ESP-19 PASSA, já presente e verificado: revisão de dependência em pull
+  request no `ci.yml`, action fixada por SHA completo no `actions.lock`,
+  com `fail-on-severity: high`.
+- ESP-20 PASSA: `docs/SLO.md` amarra o chamado de pessoa ao desvio
+  sustentado de CO2 ou PM2.5 e à falha de sensor, separando pico isolado
+  e calibração programada, que não acordam ninguém.
+- ESP-21 N/A: a leitura do sensor é julgada por limites da NBR 17037 e
+  por histerese determinística no firmware e no simulador. Não há modelo
+  treinado nem serviço de modelo para validar esquema de treino.
